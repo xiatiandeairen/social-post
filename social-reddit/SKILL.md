@@ -71,5 +71,5 @@ Reddit 是社区，不是广播：每个版块（subreddit）有自己的规则�
 
 ## 记录
 
-- 用户说某条发出了：把那条草稿从 drafts.md 移进 posts.jsonl，`draft` 存草稿原文，`text` 存最终发出的版本（用户改过的以用户贴的为准），记下 `sub`、`url`、`posted_at`、`goal`，再 save。没有链接时问用户要一次，拿不到就留空。
+- 用户说某条发出了：把那条草稿从 drafts.md 移进 posts.jsonl，`draft` 存草稿原文，`text` 存最终发出的版本（用户改过的以用户贴的为准），记下 `sub`、`url`（用户给了才有，不追问：Reddit 读不到，链接用处不大）、`posted_at`、`goal`，再 save。
 - 用户提到一个想写但还没写的题目：记进 ideas.md，再 save。
