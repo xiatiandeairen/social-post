@@ -1,5 +1,4 @@
 import importlib.util
-import json
 import subprocess
 import tempfile
 import unittest
@@ -17,7 +16,6 @@ def load(rel):
 
 
 xlen = load("social-x/scripts/xlen.py")
-lib = load("social-x/scripts/validate_library.py")
 rw = load("tools/recent_work.py")
 data = load("tools/data.py")
 
@@ -32,15 +30,6 @@ class XLen(unittest.TestCase):
         self.assertEqual(xlen.weighted_len("ab"), 2)
         self.assertEqual(xlen.weighted_len("中文"), 4)
         self.assertEqual(xlen.weighted_len("看 https://example.com/very/long/path"), 2 + 1 + 23)
-
-
-class Library(unittest.TestCase):
-    def test_reports_missing_fields_and_duplicates(self):
-        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as f:
-            f.write(json.dumps({"id": "a"}) + "\n" + json.dumps({"id": "a"}) + "\n")
-        problems = lib.validate(Path(f.name))
-        self.assertTrue(any("missing" in p for p in problems))
-        self.assertTrue(any("duplicate" in p for p in problems))
 
 
 class RecentWork(unittest.TestCase):

@@ -5,7 +5,7 @@
   data.py save -m MESSAGE    commit every change in it and push
 
 The data directory is $SOCIAL_POST_DATA, else $XDG_DATA_HOME/social-post (default ~/.local/share/social-post).
-It is its own git repo with a private remote, kept out of this public repo. Layout: x/samples.jsonl, x/posts.jsonl.
+It is its own git repo with a private remote, kept out of this public repo. Layout: one folder per platform (x/, reddit/); each skill reads its own (see its SKILL.md).
 save prints one JSON line: {"data", "committed", "push": "ok" | "failed" | "no-remote" | "nothing"}.
 A failed push keeps the local commit; the next save pushes it too.
 Exit codes: 0 ok (including a failed push), 2 the directory is not a git repo.
