@@ -21,7 +21,7 @@ Reddit 是社区，不是广播：每个版块（subreddit）有自己的规则�
 | `reddit/accounts/<号>/profile.md` | 这个号背后的用户：事实与观点（一条一行，带日期和出处）、说话方式 |
 | `reddit/accounts/<号>/ideas.md` | 选题池，一条一行 |
 | `reddit/accounts/<号>/drafts.md` | 还没发的草稿；发出后整条移走，放弃的直接删 |
-| `reddit/accounts/<号>/posts.jsonl` | 发出的每条一行：`kind`（post/comment）、`sub`、`url`、`in_reply_to`（评论才有）、`posted_at`、`goal`、`draft`（草稿原文）、`text`（最终发出版）、`metrics_24h`、`metrics_72h`（得分、评论数）、`review`（72h 时一行复盘） |
+| `reddit/accounts/<号>/posts.jsonl` | 发出的每条一行：`kind`（post/comment）、`sub`、`posted_at`、`goal`、`draft`（草稿原文）、`text`（最终发出版）、`metrics_24h`、`metrics_72h`（得分、评论数）、`review`（72h 时一行复盘） |
 | `reddit/subs/<版块>.md` | 版块规则（原文或摘要，带日期和来源）、发帖门槛、热帖里有效的标题写法 |
 
 写过数据后跑 `python3 $REPO/tools/data.py save -m "<英文 chore 提交信息，写清记了什么>"`；输出 `push` 为 `failed` 时告诉用户一句，本地提交已保留。数据目录不是 git 仓库时，告诉用户按 README 把数据仓库 clone 到那里，不在别处另建。新账号、新版块没有文件时直接建。
@@ -71,5 +71,5 @@ Reddit 是社区，不是广播：每个版块（subreddit）有自己的规则�
 
 ## 记录
 
-- 用户说某条发出了：把那条草稿从 drafts.md 移进 posts.jsonl，`draft` 存草稿原文，`text` 存最终发出的版本（用户改过的以用户贴的为准），记下 `sub`、`url`（用户给了才有，不追问：Reddit 读不到，链接用处不大）、`posted_at`、`goal`，再 save。
+- 用户说某条发出了：把那条草稿从 drafts.md 移进 posts.jsonl，`draft` 存草稿原文，`text` 存最终发出的版本（用户改过的以用户贴的为准），记下 `sub`、`posted_at`、`goal`，再 save。
 - 用户提到一个想写但还没写的题目：记进 ideas.md，再 save。
