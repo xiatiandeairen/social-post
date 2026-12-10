@@ -3,6 +3,7 @@ import json
 import subprocess
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -18,6 +19,7 @@ def load(rel):
 xlen = load("social-x/scripts/xlen.py")
 lib = load("social-x/scripts/validate_library.py")
 rw = load("tools/recent_work.py")
+data = load("tools/data.py")
 
 
 def git(cwd, *args):
@@ -33,9 +35,6 @@ class XLen(unittest.TestCase):
 
 
 class Library(unittest.TestCase):
-    def test_shipped_library_is_valid(self):
-        self.assertEqual(lib.validate(ROOT / "social-x/library/samples.jsonl"), [])
-
     def test_reports_missing_fields_and_duplicates(self):
         with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as f:
             f.write(json.dumps({"id": "a"}) + "\n" + json.dumps({"id": "a"}) + "\n")
@@ -77,6 +76,43 @@ class RecentWork(unittest.TestCase):
         inner.mkdir(parents=True)
         git(inner, "init", "-q")
         self.assertEqual(rw.find_repos(self.repo), [self.repo, inner])
+
+
+class Data(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.remote = self.tmp / "remote.git"
+        git(self.tmp, "init", "--bare", "-q", str(self.remote))
+        self.d = self.tmp / "data"
+        self.d.mkdir()
+        git(self.d, "init", "-q", "-b", "main")
+        for k in ("user.name", "user.email"):
+            git(self.d, "config", k, "t")
+        git(self.d, "config", "core.hooksPath", "/dev/null")
+        git(self.d, "remote", "add", "origin", str(self.remote))
+        (self.d / "x").mkdir()
+        (self.d / "x" / "posts.jsonl").write_text("{}\n")
+        git(self.d, "add", "-A")
+        git(self.d, "commit", "-q", "-m", "init")
+        git(self.d, "push", "-q", "-u", "origin", "main")
+
+    def test_dir_honours_env(self):
+        with unittest.mock.patch.dict("os.environ", {"SOCIAL_POST_DATA": str(self.d)}):
+            self.assertEqual(data.data_dir(), self.d)
+        with unittest.mock.patch.dict("os.environ", {"XDG_DATA_HOME": "/xdg"}, clear=True):
+            self.assertEqual(data.data_dir(), Path("/xdg/social-post"))
+
+    def test_save_commits_and_pushes_then_reports_nothing(self):
+        (self.d / "x" / "posts.jsonl").write_text("{}\n{}\n")
+        self.assertEqual(data.save(self.d, "chore: log post"), {"data": str(self.d), "committed": True, "push": "ok"})
+        self.assertEqual(data.save(self.d, "chore: noop")["push"], "nothing")
+
+    def test_failed_push_keeps_commit_and_next_save_pushes_it(self):
+        git(self.d, "remote", "set-url", "origin", str(self.tmp / "missing.git"))
+        (self.d / "x" / "posts.jsonl").write_text("{}\n{}\n")
+        self.assertEqual(data.save(self.d, "chore: log post")["push"], "failed")
+        git(self.d, "remote", "set-url", "origin", str(self.remote))
+        self.assertEqual(data.save(self.d, "chore: retry")["push"], "ok")
 
 
 if __name__ == "__main__":

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Check library/samples.jsonl for missing fields, duplicate ids and incomplete tags.
+"""Check the X sample library for missing fields, duplicate ids and incomplete tags.
 
-  validate_library.py [PATH]   default: ../library/samples.jsonl next to this script
+  validate_library.py [PATH]   default: x/samples.jsonl in the data directory (tools/data.py dir)
 Exit codes: 0 ok, 1 problems found (one per line).
 """
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -36,7 +37,13 @@ def validate(path: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    path = Path(argv[0]) if argv else Path(__file__).resolve().parent.parent / "library" / "samples.jsonl"
+    if argv:
+        path = Path(argv[0])
+    else:
+        spec = importlib.util.spec_from_file_location("data", Path(__file__).resolve().parents[2] / "tools" / "data.py")
+        data = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(data)
+        path = data.data_dir() / "x" / "samples.jsonl"
     problems = validate(path)
     print("\n".join(problems) if problems else "library ok")
     return 1 if problems else 0

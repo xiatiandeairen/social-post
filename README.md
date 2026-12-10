@@ -18,9 +18,16 @@ ln -s "$PWD/social-x" ~/.claude/skills/social-x         # Codex: ~/.codex/skills
 ln -s "$PWD/social-reddit" ~/.claude/skills/social-reddit
 ```
 
+Your own data (sample library, posted-post metrics) lives outside this public repo, in a private git repo at `~/.local/share/social-post` (override with `$SOCIAL_POST_DATA`). Create an empty private repo and clone it there; the skills commit and push to it after each write:
+
+```bash
+git clone <your private data repo> ~/.local/share/social-post
+```
+
 ## Layout
 
-- `social-x/`: the X skill, with its patterns, voices, sample library and posted-post results.
+- `social-x/`: the X skill, with its patterns and voices.
 - `social-reddit/`: the Reddit skill; it reads subreddit rules live (or asks you to paste them) instead of keeping a sample library.
 - `tools/recent_work.py`: lists your recent commits, tags and releases with each repo's visibility, shared by all skills.
+- `tools/data.py`: prints the data directory and saves it (commit and push), shared by all skills.
 - Tests: `python3 -m unittest discover -s tests`.

@@ -10,11 +10,12 @@ disable-model-invocation: true
 
 `$SKILL` 指本 skill 的真实目录（对安装路径跑 `realpath` 解开软链），`$REPO` 是它的上一级。
 
-- 参考：[patterns.md](patterns.md)（套路和证据）、[voices/](voices/)（语气档案）、`library/samples.jsonl`（样本库）、`results/posts.jsonl`（用户已发帖子的数据）。
+- 参考：[patterns.md](patterns.md)（套路和证据）、[voices/](voices/)（语气档案）。
+- 用户数据在数据目录（`python3 $REPO/tools/data.py dir` 输出的路径，是用户的私有 git 仓库，不在本仓库里）：`x/samples.jsonl`（样本库）、`x/posts.jsonl`（用户已发帖子的数据）。写过数据后跑 `python3 $REPO/tools/data.py save -m "<英文 chore 提交信息，写清记了什么>"`，提交并推送到用户的私有数据仓库；输出 `push` 为 `failed` 时告诉用户一句，本地提交已保留，下次 save 一起推。数据目录不是 git 仓库时，告诉用户按 README 把数据仓库 clone 到那里，不在别处另建。
 - 工具，只给事实，判断由你做：
   - `python3 $REPO/tools/recent_work.py local --root <目录> | remote`：用户最近的工作素材，每个仓库带 `visibility` 和每个提交的 `pushed`。
   - `python3 $SKILL/scripts/xlen.py <文件>`：按 X 规则算字数。
-  - `python3 $SKILL/scripts/validate_library.py`：校验样本库字段。
+  - `python3 $SKILL/scripts/validate_library.py`：校验数据目录里样本库的字段。
   - `twitter` CLI：读账号资料（`whoami`、`user <名>`）、帖子（`user-posts <名> -n 20`）、单条帖子和回复（`tweet <链接>`）、时间线（`feed`）。
 
 ## 开头
@@ -53,14 +54,14 @@ disable-model-invocation: true
 1. 记下原文、作者、发布时间、截图时帖子的年龄（如 "12h"）、回复、转发、点赞、浏览、收藏（看不到的留空），以及有没有配图或卡片。完成判据：这些字段都填了或明确留空。
 2. 有链接且用户同意读 X 时，用 `twitter tweet <链接>` 读这条帖子，用 `twitter user-posts <作者> -n 20` 读作者最近 20 条，算出作者浏览中位数，写进 `author_median_views`；没有链接时留空。完成判据：字段有值或注明"未读取"。
 3. 按 `patterns.md` 的标签表打标签：钩子、结构、情绪、互动引子、媒体、话题。内容涉及色情、违法、编造数据的，打 `do_not_emulate` 并写原因。完成判据：每条样本都有完整标签。
-4. 以一行 JSON 追加到 `library/samples.jsonl`。完成判据：`validate_library.py` 输出 `library ok`。
+4. 以一行 JSON 追加到数据目录的 `x/samples.jsonl`，再 `data.py save`。完成判据：`validate_library.py` 输出 `library ok`，save 输出 `committed` 为真。
 
 ## 回填已发帖子
 
 用户说某条用本 skill 写的帖子已经发出时：
 
-1. 把账号、正文、发出时间、用的套路和语气、目标追加到 `results/posts.jsonl`。完成判据：这一行有 `account`、`pattern`、`voice`、`goal`。
-2. 用户再次调用时，对发出满 24 小时或 72 小时、还没有对应数据的帖子，用 `twitter user-posts <账号> -n 20` 自己读数据，写进同一行的 `metrics_24h`、`metrics_72h`。完成判据：每条到时间的帖子都有数据，或注明为什么没有。
+1. 把账号、正文、发出时间、用的套路和语气、目标追加到数据目录的 `x/posts.jsonl`，再 `data.py save`。完成判据：这一行有 `account`、`pattern`、`voice`、`goal`，save 输出 `committed` 为真。
+2. 用户再次调用时，对发出满 24 小时或 72 小时、还没有对应数据的帖子，用 `twitter user-posts <账号> -n 20` 自己读数据，写进同一行的 `metrics_24h`、`metrics_72h`，再 `data.py save`。完成判据：每条到时间的帖子都有数据，或注明为什么没有。
 
 ## 修订套路
 
