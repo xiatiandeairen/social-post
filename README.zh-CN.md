@@ -7,17 +7,20 @@
 | Skill | 做什么 |
 | --- | --- |
 | `social-x` | 给指定 X 账号写帖子、thread 和评论回复，从真实热门帖子里提炼套路，回填你发出帖子的数据 |
+| `social-reddit` | 给指定 Reddit 账号写帖子和回复，按版块规则来；挑出值得去回复的别人的帖子 |
 
 ## 安装
 
 把每个 skill 目录软链到 skills 目录，在会话里输入名字调用（比如 `/social-x`）：
 
 ```bash
-ln -s "$PWD/social-x" ~/.claude/skills/social-x   # Codex：~/.codex/skills/social-x
+ln -s "$PWD/social-x" ~/.claude/skills/social-x         # Codex：~/.codex/skills/
+ln -s "$PWD/social-reddit" ~/.claude/skills/social-reddit
 ```
 
 ## 目录
 
 - `social-x/`：X 的 skill，含套路、语气档案、样本库和已发帖子数据。
+- `social-reddit/`：Reddit 的 skill；版块规则现读（读不到就请你贴），不建样本库。
 - `tools/recent_work.py`：列出你最近的提交、tag 和发版，并标出每个仓库公开还是私有，所有 skill 共用。
 - 测试：`python3 -m unittest discover -s tests`。

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Social Reddit"
+  short_description: "给指定 Reddit 账号准备能直接发的帖子和回复"
+policy:
+  allow_implicit_invocation: false
