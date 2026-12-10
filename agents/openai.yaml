@@ -1,5 +1,0 @@
-interface:
-  display_name: "X Post"
-  short_description: "按真实热门样本和指定语气写 X 帖子"
-policy:
-  allow_implicit_invocation: false

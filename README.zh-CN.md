@@ -1,0 +1,23 @@
+# social-post
+
+[English](README.md)
+
+个人用的 Claude Code / Codex skill：替你准备社媒内容，由你自己发。每个平台一个 skill；这里的 skill 都不会替你发帖、点赞或回复。
+
+| Skill | 做什么 |
+| --- | --- |
+| `social-x` | 给指定 X 账号写帖子、thread 和评论回复，从真实热门帖子里提炼套路，回填你发出帖子的数据 |
+
+## 安装
+
+把每个 skill 目录软链到 skills 目录，在会话里输入名字调用（比如 `/social-x`）：
+
+```bash
+ln -s "$PWD/social-x" ~/.claude/skills/social-x   # Codex：~/.codex/skills/social-x
+```
+
+## 目录
+
+- `social-x/`：X 的 skill，含套路、语气档案、样本库和已发帖子数据。
+- `tools/recent_work.py`：列出你最近的提交、tag 和发版，并标出每个仓库公开还是私有，所有 skill 共用。
+- 测试：`python3 -m unittest discover -s tests`。

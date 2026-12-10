@@ -1,7 +1,23 @@
-# x-post
+# social-post
 
-个人用的 Claude Code / Codex skill：从真实热门 X 帖子里提炼套路，按指定语气写有真人感的帖子，发出后回填数据修正套路。
+[中文](README.zh-CN.md)
 
-- 安装：把本仓库软链到 `~/.claude/skills/x-post`（Codex：`~/.codex/skills/x-post`），在会话里输入 `/x-post` 调用。
-- 检查脚本：`python3 checks/lint.py --goal reply draft.txt`；测试：`python3 -m unittest discover -s checks`。
-- 数据：`library/` 是收录的样本，`results/` 是自己发过的帖子数据。
+Personal Claude Code / Codex skills that prepare social media content for you to post yourself. One skill per platform; nothing here posts, likes or replies on your behalf.
+
+| Skill | What it does |
+| --- | --- |
+| `social-x` | Drafts X posts, threads and comment replies for a given account, learns patterns from real trending posts, and backfills metrics of what you posted |
+
+## Install
+
+Link each skill directory into your skills folder, then call it by name (for example `/social-x`):
+
+```bash
+ln -s "$PWD/social-x" ~/.claude/skills/social-x   # Codex: ~/.codex/skills/social-x
+```
+
+## Layout
+
+- `social-x/`: the X skill, with its patterns, voices, sample library and posted-post results.
+- `tools/recent_work.py`: lists your recent commits, tags and releases with each repo's visibility, shared by all skills.
+- Tests: `python3 -m unittest discover -s tests`.
