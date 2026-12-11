@@ -10,6 +10,7 @@ Nothing here posts, likes, votes or replies for you.
 [![Claude Code skill](https://img.shields.io/badge/Claude%20Code-skill-d97757)](#install)
 [![Codex skill](https://img.shields.io/badge/Codex-skill-412991)](#install)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white)](#requirements)
+[![License](https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-blue)](#license)
 
 English · [简体中文](README.zh-CN.md)
 
@@ -45,6 +46,7 @@ agent  Added to profile: "..."
 - [Your data](#your-data)
 - [What it runs](#what-it-runs)
 - [Contributing](#contributing)
+- [License](#license)
 
 ## Why social-post
 
@@ -176,3 +178,7 @@ The folder is a local git repo: the skills commit to it after each write and cre
   ```
 
 - When changing a skill, run the scenarios in its `evals/scenarios.md` before and after, and record whether each reached the expected behavior.
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT) at your option.

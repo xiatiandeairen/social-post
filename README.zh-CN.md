@@ -10,6 +10,7 @@
 [![Claude Code skill](https://img.shields.io/badge/Claude%20Code-skill-d97757)](#安装)
 [![Codex skill](https://img.shields.io/badge/Codex-skill-412991)](#安装)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white)](#环境要求)
+[![License](https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-blue)](#许可证)
 
 [English](README.md) · 简体中文
 
@@ -45,6 +46,7 @@ agent  已记入 profile："……"
 - [你的数据](#你的数据)
 - [它会运行什么](#它会运行什么)
 - [参与开发](#参与开发)
+- [许可证](#许可证)
 
 ## 为什么需要 social-post
 
@@ -176,3 +178,7 @@ reddit/
   ```
 
 - 改 skill 时，改前改后各跑一遍它的 `evals/scenarios.md` 里的场景，记下每条是否达到预期。
+
+## 许可证
+
+可任选 [Apache License, Version 2.0](LICENSE-APACHE) 或 [MIT license](LICENSE-MIT)。
