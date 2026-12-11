@@ -18,16 +18,12 @@ ln -s "$PWD/social-x" ~/.claude/skills/social-x         # Codex: ~/.codex/skills
 ln -s "$PWD/social-reddit" ~/.claude/skills/social-reddit
 ```
 
-Your own data lives outside this public repo, in a private git repo at `~/.local/share/social-post` (override with `$SOCIAL_POST_DATA`): one folder per platform (`x/`, `reddit/`), each with a folder per account holding your profile (facts, opinions, how you write), idea list, unsent drafts and posted items with their metrics. Each skill only touches its own platform's folder. Create an empty private repo and clone it there; the skills commit and push to it after each write:
-
-```bash
-git clone <your private data repo> ~/.local/share/social-post
-```
+Your own data lives outside this public repo, at `~/.local/share/social-post` (override with `$SOCIAL_POST_DATA`): one folder per platform (`x/`, `reddit/`), each with a folder per account holding your profile (facts, opinions, how you write), idea list, unsent drafts and posted items with their metrics. Each skill only touches its own platform's folder. The folder is a local git repo: the skills commit to it after each write and create it on the first save. Whether and where you back it up is up to you.
 
 ## Layout
 
 - `social-x/`: the X skill, with writing patterns and voice templates.
 - `social-reddit/`: the Reddit skill; it reads subreddit rules (or asks you to paste them) and keeps them in the data repo.
 - `tools/recent_work.py`: lists your recent commits, tags and releases with each repo's visibility, shared by all skills.
-- `tools/data.py`: prints the data directory and saves it (commit and push), shared by all skills.
+- `tools/data.py`: prints the data directory and saves it (a local commit), shared by all skills.
 - Tests: `python3 -m unittest discover -s tests`.

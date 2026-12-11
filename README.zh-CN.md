@@ -18,16 +18,12 @@ ln -s "$PWD/social-x" ~/.claude/skills/social-x         # Codex：~/.codex/skill
 ln -s "$PWD/social-reddit" ~/.claude/skills/social-reddit
 ```
 
-你自己的数据不放在这个公开仓库里，放在 `~/.local/share/social-post` 这个私有 git 仓库（可用 `$SOCIAL_POST_DATA` 改路径）：每个平台一个目录（`x/`、`reddit/`），每个账号一个子目录，放你的档案（事实、观点、说话方式）、选题池、待发草稿和已发内容及数据；每个 skill 只碰自己平台的目录。先建一个空的私有仓库并 clone 到那里，skill 每次写完数据会提交并推送：
-
-```bash
-git clone <你的私有数据仓库> ~/.local/share/social-post
-```
+你自己的数据不放在这个公开仓库里，放在 `~/.local/share/social-post`（可用 `$SOCIAL_POST_DATA` 改路径）：每个平台一个目录（`x/`、`reddit/`），每个账号一个子目录，放你的档案（事实、观点、说话方式）、选题池、待发草稿和已发内容及数据；每个 skill 只碰自己平台的目录。这个目录是一个本地 git 仓库：skill 每次写完数据就提交一次，第一次保存时自动建仓库。要不要备份、备份到哪里由你决定。
 
 ## 目录
 
 - `social-x/`：X 的 skill，含写法套路和语气模板。
 - `social-reddit/`：Reddit 的 skill；版块规则现读（读不到就请你贴），记在数据仓库里。
 - `tools/recent_work.py`：列出你最近的提交、tag 和发版，并标出每个仓库公开还是私有，所有 skill 共用。
-- `tools/data.py`：给出数据目录并保存（提交并推送），所有 skill 共用。
+- `tools/data.py`：给出数据目录并保存（在本地提交），所有 skill 共用。
 - 测试：`python3 -m unittest discover -s tests`。

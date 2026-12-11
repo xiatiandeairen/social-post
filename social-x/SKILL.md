@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 ## 数据
 
-数据目录是 `python3 $REPO/tools/data.py dir` 输出的路径（用户的私有 git 仓库）。本 skill 只读写其中的 `x/`，不碰别的平台目录。
+数据目录是 `python3 $REPO/tools/data.py dir` 输出的路径。本 skill 只读写其中的 `x/`，不碰别的平台目录。
 
 | 文件 | 放什么 |
 | --- | --- |
@@ -22,7 +22,7 @@ disable-model-invocation: true
 | `x/accounts/<号>/posts.jsonl` | 发出的每条一行：`kind`（post/reply）、`url`、`in_reply_to`（回复才有）、`posted_at`、`goal`、`draft`（草稿原文）、`text`（最终发出版）、`metrics_24h`、`metrics_72h`、`review`（72h 时一行复盘） |
 | `x/materials.md` | 用户给的或你觉得值得参考的帖子，只记原文，条目间用 `---` 分隔 |
 
-写过数据后跑 `python3 $REPO/tools/data.py save -m "<英文 chore 提交信息，写清记了什么>"`；输出 `push` 为 `failed` 时告诉用户一句，本地提交已保留。数据目录不是 git 仓库时，告诉用户按 README 把数据仓库 clone 到那里，不在别处另建。新账号没有目录时直接建。
+写过数据后跑 `python3 $REPO/tools/data.py save -m "<英文 chore 提交信息，写清记了什么>"`，把改动提交进数据目录的本地 git 仓库。新账号没有目录时直接建。
 
 工具，只给事实，判断由你做：
 

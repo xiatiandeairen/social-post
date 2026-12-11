@@ -14,7 +14,7 @@ Reddit 是社区，不是广播：每个版块（subreddit）有自己的规则�
 
 ## 数据
 
-数据目录是 `python3 $REPO/tools/data.py dir` 输出的路径（用户的私有 git 仓库）。本 skill 只读写其中的 `reddit/`，不碰别的平台目录。
+数据目录是 `python3 $REPO/tools/data.py dir` 输出的路径。本 skill 只读写其中的 `reddit/`，不碰别的平台目录。
 
 | 文件 | 放什么 |
 | --- | --- |
@@ -24,7 +24,7 @@ Reddit 是社区，不是广播：每个版块（subreddit）有自己的规则�
 | `reddit/accounts/<号>/posts.jsonl` | 发出的每条一行：`kind`（post/comment）、`sub`、`posted_at`、`goal`、`draft`（草稿原文）、`text`（最终发出版）、`metrics_24h`、`metrics_72h`（得分、评论数）、`review`（72h 时一行复盘） |
 | `reddit/subs/<版块>.md` | 版块规则（原文或摘要，带日期和来源）、发帖门槛、热帖里有效的标题写法 |
 
-写过数据后跑 `python3 $REPO/tools/data.py save -m "<英文 chore 提交信息，写清记了什么>"`；输出 `push` 为 `failed` 时告诉用户一句，本地提交已保留。数据目录不是 git 仓库时，告诉用户按 README 把数据仓库 clone 到那里，不在别处另建。新账号、新版块没有文件时直接建。
+写过数据后跑 `python3 $REPO/tools/data.py save -m "<英文 chore 提交信息，写清记了什么>"`，把改动提交进数据目录的本地 git 仓库。新账号、新版块没有文件时直接建。
 
 工具，只给事实，判断由你做：
 

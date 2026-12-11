@@ -2,13 +2,12 @@
 """Where the skills' data lives, and saving it.
 
   data.py dir                print the data directory
-  data.py save -m MESSAGE    commit every change in it and push
+  data.py save -m MESSAGE    commit every change in it to its local git repo, creating the repo if there is none
 
 The data directory is $SOCIAL_POST_DATA, else $XDG_DATA_HOME/social-post (default ~/.local/share/social-post).
-It is its own git repo with a private remote, kept out of this public repo. Layout: one folder per platform (x/, reddit/); each skill reads its own (see its SKILL.md).
-save prints one JSON line: {"data", "committed", "push": "ok" | "failed" | "no-remote" | "nothing"}.
-A failed push keeps the local commit; the next save pushes it too.
-Exit codes: 0 ok (including a failed push), 2 the directory is not a git repo.
+It is kept out of this public repo. Layout: one folder per platform (x/, reddit/); each skill reads its own (see its SKILL.md).
+save prints one JSON line: {"data", "committed"}; committed is false when nothing changed.
+Exit codes: 0 ok, 1 the commit failed (the error is printed).
 """
 import argparse
 import json
@@ -29,19 +28,16 @@ def git(d: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def save(d: Path, message: str) -> dict:
+    if not (d / ".git").exists():
+        d.mkdir(parents=True, exist_ok=True)
+        git(d, "init", "-q")
     git(d, "add", "-A")
     committed = git(d, "diff", "--cached", "--quiet").returncode != 0
     if committed:
         r = git(d, "commit", "-q", "-m", message)
         if r.returncode != 0:
             raise RuntimeError(f"commit failed: {r.stderr.strip() or r.stdout.strip()}")
-    if not git(d, "remote").stdout.strip():
-        push = "no-remote"
-    elif not committed and not git(d, "log", "--oneline", "@{u}..HEAD").stdout.strip():
-        push = "nothing"
-    else:
-        push = "ok" if git(d, "push", "-q").returncode == 0 else "failed"
-    return {"data": str(d), "committed": committed, "push": push}
+    return {"data": str(d), "committed": committed}
 
 
 def main(argv: list[str]) -> int:
@@ -55,10 +51,11 @@ def main(argv: list[str]) -> int:
     if a.cmd == "dir":
         print(d)
         return 0
-    if not (d / ".git").exists():
-        print(f"{d} is not a git repo: clone your data repo there (see README)", file=sys.stderr)
-        return 2
-    print(json.dumps(save(d, a.message), ensure_ascii=False))
+    try:
+        print(json.dumps(save(d, a.message), ensure_ascii=False))
+    except RuntimeError as e:
+        print(e, file=sys.stderr)
+        return 1
     return 0
 
 
