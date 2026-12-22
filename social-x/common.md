@@ -32,7 +32,7 @@
 
 用户打了命令就可以直接读，不用再问。走用户账号的读取越少越好，能不登录就不登录：
 
-- `python3 $X/scripts/xread.py hot --list <编号>`：一次读完名单里所有人的新帖，按增速排。没有 List 编号时用 `--users a,b,c`，每人算一次读取，不超过 10 个。加 `--feed` 会多读推荐时间线。
+- `python3 $X/scripts/xread.py hot --list <编号>`：一次读完名单里所有人的新帖，按增速排。List 会带出名单外的人（被转发、被回复的），`-n` 默认 60 条，看 48 小时要用 200。没有 List 编号时用 `--users a,b,c`，每人算一次读取，不超过 10 个。加 `--feed` 会多读推荐时间线。
 - `python3 $X/scripts/xread.py post <链接或编号>... --replies 20`：单条帖子的浏览、作者粉丝数和已有回复，不登录、不占用户账号，只把帖子编号发给第三方 `api.fxtwitter.com`。读单条都用它；它失败时才用 `twitter tweet <链接> --json`，再不行请用户贴。
 - `twitter user-posts <号> -n 20 --json`：某个号自己的主帖，不含他回复别人的。
 - `twitter search` 目前返回 404，不能按关键词搜。

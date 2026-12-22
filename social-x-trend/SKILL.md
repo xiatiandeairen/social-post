@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 ## 找热点
 
-`xread.py hot --feed --list <编号> --hours 48`（没有 List 时按 common.md 用 `--users`），合并成话题再判断。够格的热点同时满足：
+`xread.py hot --feed --list <编号> --hours 48 -n 200`（没有 List 时按 common.md 用 `--users`），合并成话题再判断。够格的热点同时满足：
 
 - 真有人在聊：几个互不相关的账号都在发，而不是某个大号的帖子里顺带提到。
 - 不靠大号也能火：有粉丝不多的号拿到远超自己粉丝数的浏览（用 `xread.py post` 查作者粉丝数）。
