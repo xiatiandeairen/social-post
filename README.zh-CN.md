@@ -90,7 +90,7 @@ ln -s "$PWD/social-reddit" ~/.claude/skills/social-reddit
 
 - Python 3.10 及以上和 `git`：辅助脚本和本地数据仓库要用。
 - 已登录的 [`gh`](https://cli.github.com/)：区分仓库公开还是私有，以及 `recent_work.py` 的 `remote` 模式。
-- `social-x`：一个 `twitter` 命令行读取工具（skill 用到 `user`、`user-posts`、`tweet`、`feed`）。没有的话，帖子和评论由你贴给它。
+- `social-x`：一个 `twitter` 命令行读取工具（skill 用到 `user`、`user-posts`、`tweet`、`feed`）。没有的话，给它链接，它仍能通过第三方服务 `api.fxtwitter.com` 读到单条公开帖子和部分回复；其余内容由你贴给它。
 - `social-reddit`：agent 手上任何能读 Reddit 的工具（比如 `agent-reach` 或浏览器工具）。Reddit 常拦自动访问，读不到时 skill 不重试，改为请你贴内容。
 
 ### 链接 skill
@@ -159,7 +159,7 @@ reddit/
 
 ## 它会运行什么
 
-- 只读：X 用 `twitter` 命令行（`user`、`user-posts`、`tweet`、`feed`），Reddit 用 agent 手上的读取工具。不用任何写命令。
+- 只读：X 用 `twitter` 命令行（`user`、`user-posts`、`tweet`、`feed`），读不到单条公开帖子时改用 `api.fxtwitter.com`（对方能看到请求了哪条帖子）；Reddit 用 agent 手上的读取工具。不用任何写命令。
 - `recent_work.py`：在你指定的目录里跑只读的 `git` 命令（`log`、`rev-list`、`remote get-url`、`for-each-ref`），以及只读的 `gh` 调用（`repo view`、`repo list`、`api`），给每个仓库标上公开、私有或其他。
 - `data.py`：只在你的数据目录里跑 `git init`、`add`、`commit`。
 - 没有遥测。草稿和记录都留在你的机器上；文字只在你自己发出时才离开。

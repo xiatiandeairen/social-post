@@ -90,7 +90,7 @@ Then in a session type `/social-x` or `/social-reddit` and say which account it 
 
 - Python 3.10 or later and `git`: for the helper scripts and the local data repo.
 - [`gh`](https://cli.github.com/) logged in: to tell public repos from private ones, and for the `remote` mode of `recent_work.py`.
-- For `social-x`: a `twitter` command-line reader (the skill uses `user`, `user-posts`, `tweet` and `feed`). Without it, paste posts and comments yourself.
+- For `social-x`: a `twitter` command-line reader (the skill uses `user`, `user-posts`, `tweet` and `feed`). Without it, the skill can still read a single public post and some of its replies from its link through `api.fxtwitter.com`, a third-party service; paste anything else yourself.
 - For `social-reddit`: any Reddit reader the agent has (for example `agent-reach` or a browser tool). Reddit often blocks automated reads; the skill then asks you to paste the content instead of retrying.
 
 ### Link the skills
@@ -159,7 +159,7 @@ The folder is a local git repo: the skills commit to it after each write and cre
 
 ## What it runs
 
-- Reading only: the `twitter` CLI (`user`, `user-posts`, `tweet`, `feed`) for X, and whatever Reddit reader the agent has. No write commands.
+- Reading only: the `twitter` CLI (`user`, `user-posts`, `tweet`, `feed`) for X, with `api.fxtwitter.com` as a fallback for single public posts (it sees which post was requested), and whatever Reddit reader the agent has. No write commands.
 - `recent_work.py`: read-only `git` commands in the folders you name (`log`, `rev-list`, `remote get-url`, `for-each-ref`), and read-only `gh` calls (`repo view`, `repo list`, `api`) to label each repo public, private or other.
 - `data.py`: `git init`, `add` and `commit` inside your data folder only.
 - No telemetry. Drafts and records stay on your machine; text leaves it only when you post it yourself.

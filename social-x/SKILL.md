@@ -29,6 +29,7 @@ disable-model-invocation: true
 - `python3 $REPO/tools/recent_work.py local --root <目录> | remote`：用户最近的工作素材，每个仓库带 `visibility` 和每个提交的 `pushed`。
 - `python3 $SKILL/scripts/xlen.py <文件>`：按 X 规则算字数。
 - `twitter` CLI：`user <名>`、`user-posts <名> -n 20`（帖子和数据，不含回复）、`tweet <链接> -n 200 --json`（单条帖子和它的回复，自己的回复和新评论在这里找）、`feed -n 30`（时间线）。`search` 目前返回 404。
+- `https://api.fxtwitter.com/2/conversation/<推文 id>`：第三方只读接口，不用登录，返回单条公开推文和部分回复的 JSON。`twitter tweet` 读不到时用它；也读不到就请用户贴。它不能用来找新帖、看时间线或搜索。
 
 ## 开头
 
