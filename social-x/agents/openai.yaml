@@ -1,5 +1,5 @@
 interface:
   display_name: "Social X"
-  short_description: "给指定 X 账号准备能直接发的帖子和评论回复"
+  short_description: "登记发出的内容、看数据、建议今天做什么"
 policy:
   allow_implicit_invocation: false

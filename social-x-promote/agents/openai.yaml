@@ -1,0 +1,5 @@
+interface:
+  display_name: "Social X Promote"
+  short_description: "给自己的产品写推广帖"
+policy:
+  allow_implicit_invocation: false

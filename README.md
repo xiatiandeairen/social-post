@@ -21,17 +21,13 @@ English · [简体中文](README.zh-CN.md)
 <br>
 
 ```text
-you    /social-x  Write one for my main account about running six agents at once. Goal: replies.
-agent  Account: bio and last 20 posts read. Your post from yesterday passed 24h: metrics saved.
-       2 drafts waiting. Your profile has no take on agent conflicts yet. Three questions:
-       1. Which part of your setup do most people get wrong? ...
-you    (answers)
-agent  Added to profile: "..."
-       10 angles scored on 4 questions; top 3 drafted:
-       v1  score 7/8  241/280  source: a thread from 3h ago  why it can spread / risk
-       v2  ...
-       v3  ...
-       Needs your OK before use: 1 commit from a private repo (listed below).
+you    /social-x-reply
+agent  Read the new posts from your list. 3 are worth a reply, all under an hour old:
+       1  @...  12 minutes old, 8,400 views   "..."   why it fits: you run 5 agents yourself
+       2  ...
+       How to post: start with 1, a few minutes apart; copy commands and links are below.
+you    (posts them) /social-x posted
+agent  Found all 3 live and logged them. Come back this time tomorrow for the numbers.
 ```
 
 <sub>Illustrative exchange written from the skill instructions, not a recording; drafts are shortened. No real demo yet.</sub>
@@ -50,17 +46,17 @@ agent  Added to profile: "..."
 
 ## Why social-post
 
-You build things and want to talk about them on X or Reddit, but writing posts takes time. Asking a chatbot gives you generic copy that sounds like AI, invents numbers and ignores each community's rules. These two skills give an agent (Claude Code or Codex) a way to draft like you and get better with each post:
+You build things and want to talk about them on X or Reddit, but writing posts takes time. Asking a chatbot gives you generic copy that sounds like AI, invents numbers and ignores each community's rules. These skills give an agent (Claude Code or Codex) a way to draft like you and get better with each post:
 
 | Problem | What social-post does |
 | --- | --- |
-| Drafts sound like AI and could come from anyone | The core take in every draft comes from you: from your saved profile, or from 1 to 3 questions it asks first. With no answer, it delivers only the questions |
+| Drafts sound like AI and could come from anyone | When you write about yourself, the core take comes from your saved profile or from up to 3 questions. For trends and replies the agent finds the angle, but experiences and numbers are only ever your real ones |
 | Made-up experiences and numbers | Every fact must trace to your profile, a public source (public and pushed commits, releases, web pages) or what you said this session. Private repos, unpushed commits and local files are listed for your OK first |
-| Old or off-topic subjects | X topics come from what your readers discussed in the last 48 hours (your screenshots, your timeline with your consent, or your idea list) |
+| Old or off-topic subjects | A trend comes with evidence: unrelated accounts posting about it in the last 48 hours, small accounts doing well with it, still growing now. If nothing qualifies, it says so |
 | Reddit posts removed as self-promotion | It reads the subreddit rules first (or asks you to paste them) and maps every relevant rule to how the draft meets it |
-| No idea what works for your account | It records what you posted, fills in 24h and 72h metrics, and once there are 3 or more posts with metrics, explains each new draft using your own numbers and edits |
+| No idea what works for your account | It records what you posted, fills in 24h and 72h metrics, and compares which kind of post works; with too little data it reports numbers without a conclusion |
 
-Boundary: the skills only prepare text and keep records. They never post, like, vote, reply or send messages, and they never call the write commands of the tools they read with.
+Boundary: the skills only prepare text, images and video, and keep records. They never post, like, vote, reply or send messages, and they never call the write commands of the tools they read with.
 
 ## Skills
 
@@ -68,18 +64,24 @@ The skill instructions are written in Chinese. Reddit drafts are written in the 
 
 | Skill | What it does |
 | --- | --- |
-| `social-x` | Drafts X posts, threads and comment replies for a given account: 3 versions per request, each with its topic source, angle score, length and risk. Logs what you posted and its metrics |
+| `social-x` | The hub for X: logs what you posted, fills in metrics, compares what works, suggests which skill to use today |
+| `social-x-trend` | Rides a trend: finds a topic that is growing and shows the evidence, picks the script, makes the video or image, delivers 1 post |
+| `social-x-reply` | Finds posts that are minutes old and growing, and writes 3 to 5 ranked replies; also handles comments you received |
+| `social-x-promote` | Promotes your product: checks the positioning and the install first, then writes 1 post with a real demo |
+| `social-x-write` | Writes what you want to say: an experience, an opinion, a thread, or a post built like one you admire |
 | `social-reddit` | Drafts Reddit posts and replies for a given account following each subreddit's rules (2 versions, each with title, suggested flair and a rule check), picks other people's threads worth answering, and tracks how far a new account is from a subreddit's karma or age threshold |
 
-Both are invoked by name only; the agent never starts them on its own.
+All of them are invoked by name only; the agent never starts them on its own.
 
 ## Quick start
 
 ```bash
 git clone https://github.com/xiatiandeairen/social-post.git
 cd social-post
-ln -s "$PWD/social-x" ~/.claude/skills/social-x            # Codex: ~/.codex/skills/
-ln -s "$PWD/social-reddit" ~/.claude/skills/social-reddit
+mkdir -p ~/.claude/skills
+for s in social-x social-x-trend social-x-reply social-x-promote social-x-write social-reddit; do
+  ln -s "$PWD/$s" ~/.claude/skills/$s      # Codex: ~/.codex/skills/
+done
 ```
 
 Then in a session type `/social-x` or `/social-reddit` and say which account it is for and what you want. On first use the skill creates your data folder (see [Your data](#your-data)) and asks for what it does not know yet.
@@ -90,12 +92,13 @@ Then in a session type `/social-x` or `/social-reddit` and say which account it 
 
 - Python 3.10 or later and `git`: for the helper scripts and the local data repo.
 - [`gh`](https://cli.github.com/) logged in: to tell public repos from private ones, and for the `remote` mode of `recent_work.py`.
-- For `social-x`: a `twitter` command-line reader (the skill uses `user`, `user-posts`, `tweet` and `feed`). Without it, the skill can still read a single public post and some of its replies from its link through `api.fxtwitter.com`, a third-party service; paste anything else yourself.
+- For the `social-x` skills: finding new posts needs a logged-in `twitter` command-line reader (`feed`, `list`, `user`, `user-posts`, `tweet`). Metrics and replies of single public posts come from `api.fxtwitter.com`, a third-party service that needs no login. Put the people you follow for this in an X List and each run reads your account once instead of once per person.
+- For video, the agent uses whatever tools your machine has; this repo ships none.
 - For `social-reddit`: any Reddit reader the agent has (for example `agent-reach` or a browser tool). Reddit often blocks automated reads; the skill then asks you to paste the content instead of retrying.
 
 ### Link the skills
 
-Link each skill directory into your agent's skills folder, as in [Quick start](#quick-start). Keep the links pointing into this checkout: the skills resolve the link to find the shared `tools/` folder next to them.
+Link each skill directory into your agent's skills folder, as in [Quick start](#quick-start). The five X skills share `social-x/common.md` and the scripts next to it. Keep the links pointing into this checkout: the skills resolve the link to find the shared files next to them.
 
 ## Usage
 
@@ -103,11 +106,14 @@ What you say, and what the skill does:
 
 | You say | What happens |
 | --- | --- |
-| `/social-x` (nothing else) | Reports the account's state: posts past 24h or 72h whose metrics it filled in, new comments with reply drafts, drafts waiting, ideas. Then asks what to do |
-| "Write one about X for my main account, goal: replies" | Reads the account's bio and recent posts, asks for a fresh topic source and your take if missing, then gives 3 drafts with scores and sources |
-| "Here's a comment on my post: ..." | Reads the original post for context, gives 2 reply drafts in your voice; for trolling or ads, tells you its judgment and lets you decide |
-| "v2 is out, I changed the first line" | Moves the draft into the posted log, keeping both the draft and the final text, then saves |
-| "Save this post" (with a screenshot or text) | Adds the original text to your reference materials |
+| `/social-x` (nothing else) | Reports the account's state: metrics that are due, new comments, drafts waiting, followers. Then suggests which skill to use today |
+| `/social-x-trend` | Needs nothing from you: the trend and its evidence, 1 post, a video or image. Says so when no trend qualifies |
+| `/social-x-reply` | 3 to 5 replies ranked by how worthwhile they are, each with the post's age and views |
+| `/social-x-promote <product>` | Asks you to confirm a one-line positioning the first time; then 1 post, demo material, and a first reply that carries the link |
+| `/social-x-write` "Write about how I ..." | 2 drafts with different angles; asks before using anything from a private source |
+| `/social-x-reply` "Here's a comment on my post: ..." | Reads the original post for context and writes the reply in your voice; for trolling or ads, tells you its judgment and lets you decide |
+| `/social-x` "posted" | Checks the live version, moves the draft into the posted log, keeping both the draft and the final text, then saves |
+| `/social-x-write` "Save this post" (with a screenshot or text) | Adds the original text to your reference materials |
 | `/social-reddit` "Post my project to Reddit, goal: users" | Asks or recommends 2 to 3 subreddits with reasons, reads their rules and hot posts (or asks you to paste them), then gives 2 drafts with a rule-by-rule check |
 | "Anything I can answer in r/... lately?" | Picks about 3 recent threads you can answer from experience, each with a link, why it fits you and a reply draft |
 
@@ -121,6 +127,8 @@ python3 tools/data.py save -m "chore: log v2"     # commit changes in it to its 
 python3 tools/recent_work.py local --root DIR     # recent commits and tags of git repos under DIR, with visibility and pushed
 python3 tools/recent_work.py remote               # recent commits and releases of your GitHub repos
 python3 social-x/scripts/xlen.py FILE             # count a post the way X does
+python3 social-x/scripts/xread.py hot --list ID   # posts of an X List from the last 48 hours, fastest growing first
+python3 social-x/scripts/xread.py post LINK       # views, author followers and replies of single posts, no login
 ```
 
 `xlen.py` counts a link as 23 and CJK or full-width characters as 2:
@@ -137,6 +145,7 @@ Exit codes:
 | `data.py` | 0 / 1 | Done / the commit failed (error printed) |
 | `recent_work.py` | 0 / 2 | Done / wrong usage, or `gh` not available in `remote` mode |
 | `xlen.py` | 0 | Always (it only counts) |
+| `xread.py` | 0 / 1 / 2 | At least one source was read (`read` counts each source, `failed` lists the rest) / none was / wrong usage |
 
 ## Your data
 
@@ -145,13 +154,16 @@ Your data lives outside this public repo, in `$SOCIAL_POST_DATA`, else `$XDG_DAT
 ```text
 x/
   accounts/<account>/
-    profile.md      # facts and opinions (one per line, with date and source) and how you write
+    profile.md      # facts and opinions (one per line, with date and source), how you write, settings
     ideas.md        # topic ideas
     drafts.md       # unsent drafts; posted ones move out, dropped ones are deleted
-    posts.jsonl     # one line per posted item: draft, final text, goal, 24h/72h metrics, a one-line review
-  materials.md      # posts you saved as references, original text only
+    posts.jsonl     # one line per posted item: which skill, draft, final text, 24h/72h metrics, a one-line review
+    followers.jsonl # follower count, one line per day
+  trend/<date-name>/    # script, source and result of each video or image (results stay out of git)
+  promote/<product>.md  # positioning, limits, angles already used
+  write/materials.md    # posts you saved as references, original text only
 reddit/
-  accounts/<account>/   # same four files as above
+  accounts/<account>/   # profile, ideas, drafts, posts
   subs/<subreddit>.md   # rules (with date and source), posting thresholds, title patterns from hot posts
 ```
 
@@ -159,7 +171,7 @@ The folder is a local git repo: the skills commit to it after each write and cre
 
 ## What it runs
 
-- Reading only: the `twitter` CLI (`user`, `user-posts`, `tweet`, `feed`) for X, with `api.fxtwitter.com` as a fallback for single public posts (it sees which post was requested), and whatever Reddit reader the agent has. No write commands.
+- Reading only: the `twitter` CLI (`feed`, `list`, `user`, `user-posts`, `tweet`) for X, through your logged-in account; `api.fxtwitter.com` for single public posts (no login; it sees which post was requested); and whatever Reddit reader the agent has. No write commands.
 - `recent_work.py`: read-only `git` commands in the folders you name (`log`, `rev-list`, `remote get-url`, `for-each-ref`), and read-only `gh` calls (`repo view`, `repo list`, `api`) to label each repo public, private or other.
 - `data.py`: `git init`, `add` and `commit` inside your data folder only.
 - No telemetry. Drafts and records stay on your machine; text leaves it only when you post it yourself.
@@ -170,9 +182,9 @@ The folder is a local git repo: the skills commit to it after each write and cre
 
   ```console
   $ python3 -m unittest discover -s tests
-  ........
+  .................
   ----------------------------------------------------------------------
-  Ran 8 tests in 0.944s
+  Ran 17 tests in 1.238s
 
   OK
   ```

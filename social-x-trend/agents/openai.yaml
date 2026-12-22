@@ -1,0 +1,5 @@
+interface:
+  display_name: "Social X Trend"
+  short_description: "找热点并做出能直接发的主帖"
+policy:
+  allow_implicit_invocation: false

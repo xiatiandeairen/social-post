@@ -1,4 +1,6 @@
+import datetime
 import importlib.util
+import json
 import subprocess
 import tempfile
 import unittest
@@ -16,6 +18,7 @@ def load(rel):
 
 
 xlen = load("social-x/scripts/xlen.py")
+xread = load("social-x/scripts/xread.py")
 rw = load("tools/recent_work.py")
 data = load("tools/data.py")
 
@@ -30,6 +33,63 @@ class XLen(unittest.TestCase):
         self.assertEqual(xlen.weighted_len("ab"), 2)
         self.assertEqual(xlen.weighted_len("中文"), 4)
         self.assertEqual(xlen.weighted_len("看 https://example.com/very/long/path"), 2 + 1 + 23)
+
+
+NOW = datetime.datetime(2026, 1, 2, 12, 0, tzinfo=datetime.timezone.utc)
+
+
+def tweet(id, hours, views, lang="en", **extra):
+    at = (NOW - datetime.timedelta(hours=hours)).isoformat()
+    return {"id": id, "text": "hi\nthere", "author": {"screenName": "a", "verified": False}, "lang": lang,
+            "metrics": {"views": views, "likes": 1, "replies": 2}, "createdAtISO": at, "media": [], "isRetweet": False} | extra
+
+
+class XReadHot(unittest.TestCase):
+    def test_sorts_by_growth_and_drops_old_retweets_replies_and_other_languages(self):
+        posts = [tweet("1", 10, 1000), tweet("2", 1, 500), tweet("3", 60, 10**6), tweet("4", 1, 900, lang="zh"),
+                 tweet("5", 1, 900, isRetweet=True), tweet("6", 1, 900, text="@b yes"), tweet("2", 1, 500)]
+        rows = xread.rank(posts, NOW, hours=48, lang="en")
+        self.assertEqual([r["id"] for r in rows], ["2", "1"])
+        self.assertEqual((rows[0]["views_per_h"], rows[1]["views_per_h"]), (500, 100))
+
+    def test_a_minutes_old_post_does_not_get_an_inflated_rate(self):
+        self.assertEqual(xread.rank([tweet("1", 0.01, 50)], NOW, 48, None)[0]["views_per_h"], 100)
+
+    def test_failed_sources_are_named_and_never_look_like_an_empty_result(self):
+        def fetch(args):
+            if "bad" in args:
+                raise RuntimeError("404")
+            return [tweet("1", 1, 10)]
+        posts, got, failed = xread.collect([["user-posts", "ok"], ["user-posts", "bad"]], fetch)
+        self.assertEqual(len(posts), 1)
+        self.assertEqual(got, {"user-posts ok": 1})
+        self.assertEqual(failed, {"user-posts bad": "404"})
+
+    def test_only_read_commands_are_built(self):
+        cmds = xread.sources(feed=True, lists=["9"], users=["a", "b"], n=20)
+        self.assertEqual({c[0] for c in cmds}, {"feed", "list", "user-posts"})
+
+
+class XReadPost(unittest.TestCase):
+    def test_id_from_link_or_bare_id(self):
+        self.assertEqual(xread.post_id("https://x.com/a/status/2135343051778543977?s=20"), "2135343051778543977")
+        self.assertEqual(xread.post_id("2135343051778543977"), "2135343051778543977")
+        with self.assertRaises(ValueError):
+            xread.post_id("https://x.com/a")
+
+    def test_age_comes_from_the_id(self):
+        self.assertEqual(xread.posted_at("2135343051778543977").strftime("%Y-%m-%dT%H:%M"), "2026-12-22T11:53")
+
+    def test_facts_keep_views_followers_and_existing_replies(self):
+        author = {"screen_name": "a", "followers": 7}
+        raw = {"code": 200, "status": {"id": "2135343051778543977", "text": "t", "author": author, "views": 3, "likes": 0,
+                                       "replies": 1, "reposts": 0, "lang": "en", "media": {"videos": [{}]}},
+               "replies": [{"id": "2135343051778543978", "text": "r", "author": author, "views": None, "likes": 0,
+                            "replies": 0, "reposts": 0, "lang": "en"}]}
+        out = xread.facts(raw, replies=5)
+        self.assertEqual((out["views"], out["followers"], out["media"]), (3, 7, ["videos"]))
+        self.assertEqual(out["reply_list"][0]["text"], "r")
+        self.assertIsNone(out["reply_list"][0]["views"])
 
 
 class RecentWork(unittest.TestCase):
@@ -65,6 +125,23 @@ class RecentWork(unittest.TestCase):
         inner.mkdir(parents=True)
         git(inner, "init", "-q")
         self.assertEqual(rw.find_repos(self.repo), [self.repo, inner])
+
+
+class Repo(unittest.TestCase):
+    PERSONAL = {"profile.md", "posts.jsonl", "drafts.md", "materials.md", "followers.jsonl", "ideas.md"}
+
+    def test_every_skill_is_manual_only_and_named_after_its_folder(self):
+        skills = sorted(ROOT.glob("social-*/SKILL.md"))
+        self.assertEqual(len(skills), 6)
+        for f in skills:
+            head = f.read_text().split("---")[1]
+            self.assertIn(f"name: {f.parent.name}\n", head)
+            self.assertIn("disable-model-invocation: true", head)
+            self.assertIn("allow_implicit_invocation: false", (f.parent / "agents/openai.yaml").read_text())
+
+    def test_no_personal_data_file_is_in_the_repo(self):
+        files = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+        self.assertEqual({Path(f).name for f in files.splitlines()} & self.PERSONAL, set())
 
 
 class Data(unittest.TestCase):

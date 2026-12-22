@@ -1,0 +1,5 @@
+interface:
+  display_name: "Social X Reply"
+  short_description: "找刚发的帖子写好回复，或处理评论"
+policy:
+  allow_implicit_invocation: false

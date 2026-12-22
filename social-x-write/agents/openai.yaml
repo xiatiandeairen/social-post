@@ -1,0 +1,5 @@
+interface:
+  display_name: "Social X Write"
+  short_description: "把用户想说的写成帖子"
+policy:
+  allow_implicit_invocation: false
