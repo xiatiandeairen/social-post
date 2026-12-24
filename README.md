@@ -73,6 +73,7 @@ The skill instructions are written in Chinese. Reddit drafts are written in the 
 | `social-youtube` | Makes an English YouTube video from topic to upload-ready file: finds a topic that can really be filmed, records real runs, writes the script in Chinese for your approval, says it in your cloned voice or a stock AI voice, cuts it, and has an agent that took no part review it. You normally stop 3 times: topic, script, film |
 | `social-xiaohongshu` | The hub for Xiaohongshu (RedNote): sets up your profile on first use, remembers your preferences, tells where each post stands and which ones wait for you, logs the numbers afterwards |
 | `social-xiaohongshu-post` | Makes a Xiaohongshu picture post, in Chinese, from topic to ready to publish: 3 topics, 3 versions of the text, the pictures (one can be a Live Photo), a new album in Photos, and steps to follow on your phone. An agent that took no part scores the text and the finished post. You normally stop 3 times: topic, text, whole post |
+| `social-deputy` | Takes over once you know what to make, for a Xiaohongshu post or an X post. You approve a one-page brief, then the finished work. In between it works out the idea, the text and the pictures with the skills above, and shows each one to a reader and an editor that took no part in making it; what they send back is redone |
 
 All of them are invoked by name only; the agent never starts them on its own.
 
@@ -82,7 +83,7 @@ All of them are invoked by name only; the agent never starts them on its own.
 git clone https://github.com/xiatiandeairen/social-post.git
 cd social-post
 mkdir -p ~/.claude/skills
-for s in social-x social-x-trend social-x-reply social-x-promote social-x-write social-reddit social-youtube social-xiaohongshu social-xiaohongshu-post; do
+for s in social-x social-x-trend social-x-reply social-x-promote social-x-write social-reddit social-youtube social-xiaohongshu social-xiaohongshu-post social-deputy; do
   ln -s "$PWD/$s" ~/.claude/skills/$s      # Codex: ~/.codex/skills/
 done
 ```
@@ -103,7 +104,7 @@ Then in a session type `/social-x`, `/social-reddit`, `/social-youtube` or `/soc
 
 ### Link the skills
 
-Link each skill directory into your agent's skills folder, as in [Quick start](#quick-start). The five X skills share `social-x/common.md` and the scripts next to it; install the two Xiaohongshu skills together. Keep the links pointing into this checkout: the skills resolve the link to find the shared files next to them.
+Link each skill directory into your agent's skills folder, as in [Quick start](#quick-start). The five X skills share `social-x/common.md` and the scripts next to it; install the two Xiaohongshu skills together. `social-deputy` reads the X and Xiaohongshu skills from this checkout, linked or not. Keep the links pointing into this checkout: the skills resolve the link to find the shared files next to them.
 
 ## Usage
 
@@ -126,6 +127,8 @@ What you say, and what the skill does:
 | `/social-xiaohongshu` (nothing else) | Where each unfinished post stands and which ones wait for you; asks a few questions to set up on first use |
 | `/social-xiaohongshu` "Make a post about ..." | Pick 1 of 3 topics, then 1 of 3 texts; it makes the pictures, shows you the whole post, and gives the steps to publish it |
 | `/social-xiaohongshu` (with a screenshot of the stats) | Logs the numbers, says what worked and what did not, and the one thing to change next time |
+| `/social-deputy` "Make an X post about ..., for ..." | A brief to approve: platform, reader, the one thing to say, what the reader should do, what may be used. Then the finished post, with its strongest and weakest point and the choice you are most likely to disagree with |
+| `/social-deputy` "continue" | One line for each unfinished piece: where it stands and whether it waits for you; then goes on with the latest one |
 | "Anything I can answer in r/... lately?" | Picks about 3 recent threads you can answer from experience, each with a link, why it fits you and a reply draft |
 
 ### Helper scripts
@@ -134,7 +137,7 @@ The skills call these; you can run them too. They report facts and leave the dec
 
 ```bash
 python3 tools/data.py dir                         # print the data directory
-python3 tools/data.py save -m "chore: log v2"     # commit changes in it to its local git repo; --only x commits one platform
+python3 tools/data.py save -m "chore: log v2"     # commit changes in it to its local git repo; --only x commits one folder
 python3 tools/recent_work.py local --root DIR     # recent commits and tags of git repos under DIR, with visibility and pushed
 python3 tools/recent_work.py remote               # recent commits and releases of your GitHub repos
 python3 social-x/scripts/xlen.py FILE             # count a post the way X does
@@ -168,7 +171,7 @@ Exit codes:
 
 ## Your data
 
-Your data lives outside this public repo. Content and records are in `$SOCIAL_POST_DATA`, else `$XDG_DATA_HOME/social-post` (default `~/.local/share/social-post`). Each skill only touches its own platform's folder:
+Your data lives outside this public repo. Content and records are in `$SOCIAL_POST_DATA`, else `$XDG_DATA_HOME/social-post` (default `~/.local/share/social-post`). Each skill only touches its own platform's folder; `social-deputy` has its own and also writes where the platform skill it follows does:
 
 ```text
 x/
@@ -191,6 +194,9 @@ youtube/
 xiaohongshu/
   ideas.md  checks.md  posts.jsonl   # topic ideas and your true stories, what you sent back before, published posts and numbers
   posts/<date-name>/                 # one post: topic, text and scores, the web page in source/, the pictures in images/
+deputy/
+  <date-name>.md                     # one piece: the brief you approved, what the readers and editors said, what was decided for you
+  samples/<platform>.md              # good and bad examples with the reason, and what you changed or sent back
 ```
 
 The X, YouTube and Xiaohongshu skills keep your preferences and settings in `$XDG_CONFIG_HOME/social-post/<platform>/` (default `~/.config`), and files they can make again in `$XDG_CACHE_HOME/social-post/<platform>/` (default `~/.cache`).

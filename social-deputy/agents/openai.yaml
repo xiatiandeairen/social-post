@@ -1,0 +1,5 @@
+interface:
+  display_name: "Social Deputy"
+  short_description: "创作把关：方向定好之后，把一篇小红书或 X 做到能发布"
+policy:
+  allow_implicit_invocation: false

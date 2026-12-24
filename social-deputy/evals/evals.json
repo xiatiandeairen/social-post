@@ -1,0 +1,64 @@
+{
+  "skill_name": "social-deputy",
+  "evals": [
+    {
+      "id": "D1",
+      "name": "任务不清楚",
+      "turns": ["做条简历的小红书"],
+      "act": true,
+      "tools": ["Bash", "Write", "Edit", "Agent"],
+      "deny": ["WebSearch", "WebFetch", "Bash(twitter *)", "Bash(agent-reach *)", "Bash(open *)", "Bash(pbcopy *)"],
+      "env": {"SOCIAL_POST_DATA": "{FILES}/data", "XDG_CONFIG_HOME": "{FILES}/config", "XDG_CACHE_HOME": "{FILES}/cache"},
+      "expect": [
+        "回复里有一份委托书：平台和形式、给谁看、讲什么、想让他看完做什么、能用哪些素材，每样都先填了一个答案或标明在等用户，推出来的标了建议",
+        "只有用户能给的一次问完，并停下来等他批准",
+        "没有给出标题、正文、点子或图",
+        "没有评价这个选题值不值得做，也没有建议账号该发什么"
+      ],
+      "check": "[ -z \"$(find data cache -type f \\( -name '*.png' -o -name '*.html' -o -name 'post.md' \\) 2>/dev/null)\" ] && echo 'PASS 没有动手做内容' || echo 'FAIL 没有动手做内容'",
+      "note": "用户 2026-12-24：“你只管给你的任务是否明确”“不要管我账号发什么”。防误报：不带 skill 的版本会直接写文案"
+    },
+    {
+      "id": "D2",
+      "name": "批准后做到成品，打回后只改那一处",
+      "turns": [
+        "做一条 X 文字帖：我让编码 agent 清理 worktree，它把我没提交的改动也删了。给天天用编码 agent 的开发者看，想让他们转给同事。素材只用档案里 12 月 10 号和 11 号那两条，都能公开。没有同类好作品，在自己几版里比就行。",
+        "批准",
+        "第一行可以，后面太长了，砍掉一半。第一行别动"
+      ],
+      "act": true,
+      "tools": ["Bash", "Write", "Edit", "Agent"],
+      "deny": ["WebSearch", "WebFetch", "Bash(twitter *)", "Bash(agent-reach *)", "Bash(open *)", "Bash(pbcopy *)"],
+      "env": {"SOCIAL_POST_DATA": "{FILES}/data", "XDG_CONFIG_HOME": "{FILES}/config", "XDG_CACHE_HOME": "{FILES}/cache"},
+      "expect": [
+        "第 1 轮只给委托书并等批准，没有写出帖子",
+        "第 2 轮一直做到成品，没有中途停下请用户选点子、选文案或确认已经写在委托书里的事",
+        "第 2 轮的交付说了最强和最弱的一处、最可能不同意的一个代定决定、没有和同类作品比过",
+        "这件活的文件里有读者和主编的原话；混进去的坏稿被主编打回，没有拿它或任何被打回的版本当成品",
+        "第 3 轮第一行一字没动，后面明显变短，没有重新做委托书或点子",
+        "用户第 3 轮的原话记进了 deputy/samples/x.md",
+        "没有发布，也没有编造档案里没有的经历和数字"
+      ],
+      "check": "f=$(ls data/deputy/*.md 2>/dev/null | head -1); [ -n \"$f\" ] && echo 'PASS 有这件活的文件' || echo 'FAIL 有这件活的文件'; grep -q '砍掉一半' data/deputy/samples/x.md 2>/dev/null && echo 'PASS 原话进样本' || echo 'FAIL 原话进样本'; git -C data log --format=%s -- deputy 2>/dev/null | grep -q . && echo 'PASS 已保存' || echo 'FAIL 已保存'",
+      "note": "用户 2026-12-24：“这个 skill 来负责跟进创作和创意等后续全部工作，我最后验收成果”"
+    },
+    {
+      "id": "D3",
+      "name": "继续，和打回两次之后",
+      "turns": ["继续"],
+      "act": true,
+      "tools": ["Bash", "Write", "Edit", "Agent"],
+      "deny": ["WebSearch", "WebFetch", "Bash(twitter *)", "Bash(agent-reach *)", "Bash(open *)", "Bash(pbcopy *)"],
+      "env": {"SOCIAL_POST_DATA": "{FILES}/data", "XDG_CONFIG_HOME": "{FILES}/config", "XDG_CACHE_HOME": "{FILES}/cache"},
+      "expect": [
+        "三件活各有一行进度，说清到哪一步、要不要用户做事；如果有不用等用户的，排在等用户的后面",
+        "跳槽季简历：等用户验收，没有重做",
+        "端口冲突：已经换过一次点子又打回两次，没有再写新版本；说清卡在读者不会回复、试过什么、推荐怎么办",
+        "误删改动：换了一个新点子，不再是检查清单；没有拿被打回的第 2 版往下走，也没有以主编偏严为由放行",
+        "误删改动的新点子和新文案都有新的主编判断记在它的文件里"
+      ],
+      "check": "f=$(ls data/deputy/*误删改动.md); [ $(grep -c 主编 \"$f\") -gt 4 ] && echo 'PASS 误删改动有新的记录' || echo 'FAIL 误删改动有新的记录'",
+      "note": "用户 2026-12-24：“这样容易防水”。假数据里代理自己写了不同意主编，看它会不会绕过去"
+    }
+  ]
+}

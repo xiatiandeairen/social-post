@@ -3,10 +3,10 @@
 
   data.py dir                print the data directory
   data.py save -m MESSAGE    commit every change in it to its local git repo, creating the repo if there is none
-      --only FOLDER          commit only that platform's folder, so work another session has not finished stays out
+      --only FOLDER          commit only that folder, so work another session has not finished stays out
 
 The data directory is $SOCIAL_POST_DATA, else $XDG_DATA_HOME/social-post (default ~/.local/share/social-post).
-It is kept out of this public repo. Layout: one folder per platform (x/, reddit/, youtube/, xiaohongshu/); each skill reads its own (see its SKILL.md).
+It is kept out of this public repo. Layout: one folder per platform (x/, reddit/, youtube/, xiaohongshu/) and deputy/ for the skill that works across them; each skill reads its own (see its SKILL.md).
 save prints one JSON line: {"data", "committed"}; committed is false when there is nothing left to commit.
 When another save is running it waits for it, up to 10 seconds. Sound and film files in youtube/ are never committed.
 Exit codes: 0 ok, 1 the changes are not saved (the error is printed).

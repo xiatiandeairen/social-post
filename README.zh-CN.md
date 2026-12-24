@@ -73,6 +73,7 @@ skill 的说明用中文写成。Reddit 草稿按版块用的语言写。
 | `social-youtube` | 把一条英文 YouTube 视频从选题做到能上传：找真能拍出来的题，录真实运行，先写中文稿给你审，用你的克隆声或现成 AI 声念，剪成片，再让没参与的 agent 评审。你通常只停 3 次：选题、审稿、审片 |
 | `social-xiaohongshu` | 小红书的总台：第一次用时建档，记住你的偏好，说出每篇走到哪、哪篇在等你，发后记数据 |
 | `social-xiaohongshu-post` | 把一篇小红书图文从选题做到能发布：3 个题、3 版文案，出图（可以带一张实况图），放进"照片"的新相簿，再给一份照着就能发的步骤。文案和成品先由没参与的 agent 打分。你通常停 3 次：选题、文案、整篇 |
+| `social-deputy` | 你定好做什么之后，把一篇小红书或 X 接过去做完。你批一页委托书，再验收成品；中间它用上面的 skill 想点子、写文案、做图，每一样都交给没参与制作的读者和主编看，打回的重做 |
 
 所有 skill 都只能按名字调用，agent 不会自己启动它们。
 
@@ -82,7 +83,7 @@ skill 的说明用中文写成。Reddit 草稿按版块用的语言写。
 git clone https://github.com/xiatiandeairen/social-post.git
 cd social-post
 mkdir -p ~/.claude/skills
-for s in social-x social-x-trend social-x-reply social-x-promote social-x-write social-reddit social-youtube social-xiaohongshu social-xiaohongshu-post; do
+for s in social-x social-x-trend social-x-reply social-x-promote social-x-write social-reddit social-youtube social-xiaohongshu social-xiaohongshu-post social-deputy; do
   ln -s "$PWD/$s" ~/.claude/skills/$s      # Codex：~/.codex/skills/
 done
 ```
@@ -103,7 +104,7 @@ done
 
 ### 链接 skill
 
-按[快速开始](#快速开始)把每个 skill 目录软链到 agent 的 skills 目录。X 的五个 skill 共用 `social-x/common.md` 和里面的脚本；小红书的两个要一起装。软链要指向这个仓库里的目录：skill 靠解开软链找到旁边共用的文件。
+按[快速开始](#快速开始)把每个 skill 目录软链到 agent 的 skills 目录。X 的五个 skill 共用 `social-x/common.md` 和里面的脚本；小红书的两个要一起装。`social-deputy` 直接读这个仓库里 X 和小红书的 skill，它们装没装都行。软链要指向这个仓库里的目录：skill 靠解开软链找到旁边共用的文件。
 
 ## 用法
 
@@ -126,6 +127,8 @@ done
 | `/social-xiaohongshu`（不说别的） | 列出没发完的各篇走到哪、哪篇在等你；第一次用先问几个问题建档 |
 | `/social-xiaohongshu` "做一篇……" | 3 个题选 1 个，3 版文案选 1 版，做好图给你看整篇，最后给发布步骤 |
 | `/social-xiaohongshu`（附后台截图） | 记下这篇的数据，说哪里好、哪里差，下一篇重点改哪一处 |
+| `/social-deputy` "做一条 X，讲……，给……看" | 先给一份委托书请你批：平台、给谁看、讲哪一件事、想让他做什么、能用什么素材。然后是成品，附最强和最弱的一处、你最可能不同意的一个决定 |
+| `/social-deputy` "继续" | 没做完的每件一行：到哪一步、要不要你做事；再接着做最近那件 |
 | "最近 r/... 有什么我能答的？" | 挑出 3 个左右你能用亲身经历回答的帖子，各附链接、为什么适合你答、一份回复草稿 |
 
 ### 辅助脚本
@@ -134,7 +137,7 @@ skill 会调用它们，你也可以自己跑。脚本只给事实，判断交�
 
 ```bash
 python3 tools/data.py dir                         # 输出数据目录
-python3 tools/data.py save -m "chore: log v2"     # 把数据目录的改动提交进它的本地 git 仓库；--only x 只提交一个平台
+python3 tools/data.py save -m "chore: log v2"     # 把数据目录的改动提交进它的本地 git 仓库；--only x 只提交一个文件夹
 python3 tools/recent_work.py local --root DIR     # DIR 下各 git 仓库最近的提交和 tag，带是否公开、是否已推送
 python3 tools/recent_work.py remote               # 你在 GitHub 上各仓库最近的提交和发版
 python3 social-x/scripts/xlen.py FILE             # 按 X 的规则算字数
@@ -168,7 +171,7 @@ $ printf 'Six agents on one Mac, and I spend more time stopping them from fighti
 
 ## 你的数据
 
-你的数据不放在这个公开仓库里。内容和记录放在 `$SOCIAL_POST_DATA`，没设时放 `$XDG_DATA_HOME/social-post`（默认 `~/.local/share/social-post`）。每个 skill 只碰自己平台的目录：
+你的数据不放在这个公开仓库里。内容和记录放在 `$SOCIAL_POST_DATA`，没设时放 `$XDG_DATA_HOME/social-post`（默认 `~/.local/share/social-post`）。每个 skill 只碰自己平台的目录；`social-deputy` 有自己的，也按它照做的平台 skill 写平台的目录：
 
 ```text
 x/
@@ -191,6 +194,9 @@ youtube/
 xiaohongshu/
   ideas.md  checks.md  posts.jsonl   # 题库和你的真事、你打回过的要求、已发布的笔记和数据
   posts/<日期-名字>/                 # 一篇：选题、文案、分数，source/ 里的网页，images/ 里的成品图
+deputy/
+  <日期>-<名字>.md                   # 一件活：你批的委托书、读者和主编说了什么、替你定了什么
+  samples/<平台>.md                  # 好的和不好的作品，各附原因；你改过、打回过什么
 ```
 
 X、YouTube 和小红书的偏好设置放在 `$XDG_CONFIG_HOME/social-post/<平台>/`（默认 `~/.config`），能重新生成的文件放在 `$XDG_CACHE_HOME/social-post/<平台>/`（默认 `~/.cache`）。
