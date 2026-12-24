@@ -32,16 +32,16 @@
 
 ## 硬约束
 
-- 仓库是公开的，个人数据一律不进仓库，按 XDG 分类存放：内容和记录在 data（`python3 tools/data.py dir`），偏好和设置在 config（`~/.config/social-post/`），能重新生成的在 cache（`~/.cache/social-post/`）。X 和 Reddit 的偏好写在各自账号的 `profile.md` 里，跟着 data 走（`tests/test_tools.py` 的 `Repo` 按文件名检查，写进别的文件里的查不出）。
+- 仓库是公开的，个人数据一律不进仓库，按 XDG 分类存放：内容和记录在 data（`python3 tools/data.py dir`），偏好和设置在 config（`~/.config/social-post/`），能重新生成的在 cache（`~/.cache/social-post/`）。每个平台在三处各用自己的文件夹。Reddit 没有设置，账号的事实和说话方式在 data 的 `profile.md`（`tests/test_tools.py` 的 `Repo` 按文件名检查，写进别的文件里的查不出）。
 - 对外平台只读：skill 不发帖、点赞、投票、回复、私信，只用读取工具的读命令（`xread.py` 只拼读命令，有测试；skill 文字里的约束无检查）；`recent_work.py` 只跑只读的 `git`、`gh` 命令（无检查）。
 - `data.py save` 只在数据目录里 `init`、`add`、`commit`，不推送；`youtube/` 下的声音、录像、成片不提交（有测试）。不推送这条无检查（建议在 `tests/test_tools.py` 的 `Data` 用例里给数据仓库配一个 remote，断言 save 后 remote 没有新提交）。
-- `data.py save --only <平台>` 只提交那个平台的目录；不带 `--only` 提交全部，别的会话没写完的也会一起进去（有测试）。
+- `data.py save --only <平台>` 只提交那个平台的目录；不带 `--only` 提交全部，别的会话没写完的也会一起进去，所以 skill 里都要带（有测试）。
 - 图里的拍摄位置去不掉就不导入"照片"；测试只对着假的"照片"程序跑，绝不碰用户的图库（有测试）。
 - 脚本只输出事实，能不能用、怎么写的判断写在 `SKILL.md`（无检查）。
 
 ## 先问人
 
-- 改 data、config 的布局或字段（目录结构、`posts.jsonl`、`voices.json`、`lines.json`、`post.md`、`checks.md`）：用户已有的数据在 XDG 目录里，不会跟着改。
+- 改 data、config 的布局或字段（目录结构、`posts.jsonl`、`settings.md`、`voices.json`、`lines.json`、`post.md`、`checks.md`）：用户已有的数据在 XDG 目录里，不会跟着改。
 
 ## 做什么读什么
 

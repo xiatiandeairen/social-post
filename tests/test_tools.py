@@ -2,6 +2,7 @@ import datetime
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -132,7 +133,7 @@ class RecentWork(unittest.TestCase):
 class Repo(unittest.TestCase):
     PERSONAL = {"profile.md", "posts.jsonl", "drafts.md", "materials.md", "followers.jsonl", "ideas.md",
                 "preferences.md", "voices.json", "about.md", "topics.md", "script.zh.md", "lines.json", "ref.wav",
-                "post.md", "checks.md"}
+                "post.md", "checks.md", "settings.md"}
 
     def test_every_skill_is_manual_only_and_named_after_its_folder(self):
         skills = sorted(ROOT.glob("social-*/SKILL.md"))
@@ -142,6 +143,15 @@ class Repo(unittest.TestCase):
             self.assertIn(f"name: {f.parent.name}\n", head)
             self.assertIn("disable-model-invocation: true", head)
             self.assertIn("allow_implicit_invocation: false", (f.parent / "agents/openai.yaml").read_text())
+
+    def test_every_skill_saves_only_its_own_platform(self):
+        """Without --only, a save also commits files another session has not finished."""
+        texts = [f for f in ROOT.glob("social-*/**/*.md") if "evals" not in f.parts]
+        commands = [(f.relative_to(ROOT), c) for f in texts for c in re.findall(r"data\.py save [^`]*", f.read_text())]
+        self.assertGreaterEqual(len(commands), 4)
+        for f, c in commands:
+            with self.subTest(str(f)):
+                self.assertIn(f"--only {f.parts[0].split('-')[1]} ", c)
 
     def test_no_personal_data_file_is_in_the_repo(self):
         files = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, check=True, capture_output=True, text=True).stdout

@@ -173,7 +173,7 @@ $ printf 'Six agents on one Mac, and I spend more time stopping them from fighti
 ```text
 x/
   accounts/<账号>/
-    profile.md      # 事实和观点（一条一行，带日期和出处）、说话方式、设置
+    profile.md      # 事实和观点（一条一行，带日期和出处）、说话方式
     ideas.md        # 选题池
     drafts.md       # 还没发的草稿；发出的移走，放弃的删掉
     posts.jsonl     # 发出的每条一行：来自哪个命令、草稿原文、最终版、24h/72h 数据、一行复盘
@@ -193,7 +193,7 @@ xiaohongshu/
   posts/<日期-名字>/                 # 一篇：选题、文案、分数，source/ 里的网页，images/ 里的成品图
 ```
 
-YouTube 和小红书的偏好设置放在 `$XDG_CONFIG_HOME/social-post/<平台>/`（默认 `~/.config`），能重新生成的文件放在 `$XDG_CACHE_HOME/social-post/<平台>/`（默认 `~/.cache`）。
+X、YouTube 和小红书的偏好设置放在 `$XDG_CONFIG_HOME/social-post/<平台>/`（默认 `~/.config`），能重新生成的文件放在 `$XDG_CACHE_HOME/social-post/<平台>/`（默认 `~/.cache`）。
 
 这个目录是一个本地 git 仓库：skill 每次写完数据就提交一次，第一次保存时自动建仓库。skill 从不推送它；要不要备份、备份到哪里由你决定。
 

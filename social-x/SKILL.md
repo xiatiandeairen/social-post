@@ -44,4 +44,4 @@ disable-model-invocation: true
 
 ## 改设置
 
-用户说要换名单、配比、时段、主推产品时，改 profile.md 的「设置」。根据数据觉得名单该增删时，列出来由用户决定；X List 由用户自己在 X 里改。
+用户说要换名单、配比、时段、主推产品时，改 config 里的 settings.md，带日期。根据数据觉得名单该增删时，列出来由用户决定；X List 由用户自己在 X 里改。

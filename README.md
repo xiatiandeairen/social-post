@@ -173,7 +173,7 @@ Your data lives outside this public repo. Content and records are in `$SOCIAL_PO
 ```text
 x/
   accounts/<account>/
-    profile.md      # facts and opinions (one per line, with date and source), how you write, settings
+    profile.md      # facts and opinions (one per line, with date and source), how you write
     ideas.md        # topic ideas
     drafts.md       # unsent drafts; posted ones move out, dropped ones are deleted
     posts.jsonl     # one line per posted item: which skill, draft, final text, 24h/72h metrics, a one-line review
@@ -193,7 +193,7 @@ xiaohongshu/
   posts/<date-name>/                 # one post: topic, text and scores, the web page in source/, the pictures in images/
 ```
 
-The YouTube and Xiaohongshu skills keep your preferences in `$XDG_CONFIG_HOME/social-post/<platform>/` (default `~/.config`), and files they can make again in `$XDG_CACHE_HOME/social-post/<platform>/` (default `~/.cache`).
+The X, YouTube and Xiaohongshu skills keep your preferences and settings in `$XDG_CONFIG_HOME/social-post/<platform>/` (default `~/.config`), and files they can make again in `$XDG_CACHE_HOME/social-post/<platform>/` (default `~/.cache`).
 
 The folder is a local git repo: the skills commit to it after each write and create it on the first save. They never push it; whether and where you back it up is up to you.
 
