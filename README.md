@@ -2,7 +2,7 @@
 
 # social-post
 
-**Agent skills that draft X and Reddit posts for you to send yourself.**
+**Agent skills that draft X and Reddit posts, and make YouTube videos, for you to publish yourself.**
 
 Drafts built on your own opinions, voice and post history, ready to copy and paste.<br>
 Nothing here posts, likes, votes or replies for you.
@@ -70,6 +70,7 @@ The skill instructions are written in Chinese. Reddit drafts are written in the 
 | `social-x-promote` | Promotes your product: checks the positioning and the install first, then writes 1 post with a real demo |
 | `social-x-write` | Writes what you want to say: an experience, an opinion, a thread, or a post built like one you admire |
 | `social-reddit` | Drafts Reddit posts and replies for a given account following each subreddit's rules (2 versions, each with title, suggested flair and a rule check), picks other people's threads worth answering, and tracks how far a new account is from a subreddit's karma or age threshold |
+| `social-youtube` | Makes an English YouTube video from topic to upload-ready file: finds a topic that can really be filmed, records real runs, writes the script in Chinese for your approval, says it in your cloned voice or a stock AI voice, cuts it, and has an agent that took no part review it. You normally stop 3 times: topic, script, film |
 
 All of them are invoked by name only; the agent never starts them on its own.
 
@@ -79,12 +80,12 @@ All of them are invoked by name only; the agent never starts them on its own.
 git clone https://github.com/xiatiandeairen/social-post.git
 cd social-post
 mkdir -p ~/.claude/skills
-for s in social-x social-x-trend social-x-reply social-x-promote social-x-write social-reddit; do
+for s in social-x social-x-trend social-x-reply social-x-promote social-x-write social-reddit social-youtube; do
   ln -s "$PWD/$s" ~/.claude/skills/$s      # Codex: ~/.codex/skills/
 done
 ```
 
-Then in a session type `/social-x` or `/social-reddit` and say which account it is for and what you want. On first use the skill creates your data folder (see [Your data](#your-data)) and asks for what it does not know yet.
+Then in a session type `/social-x`, `/social-reddit` or `/social-youtube` and say which account it is for and what you want. On first use the skill creates your data folder (see [Your data](#your-data)) and asks for what it does not know yet.
 
 ## Install
 
@@ -93,7 +94,8 @@ Then in a session type `/social-x` or `/social-reddit` and say which account it 
 - Python 3.10 or later and `git`: for the helper scripts and the local data repo.
 - [`gh`](https://cli.github.com/) logged in: to tell public repos from private ones, and for the `remote` mode of `recent_work.py`.
 - For the `social-x` skills: finding new posts needs a logged-in `twitter` command-line reader (`feed`, `list`, `user`, `user-posts`, `tweet`). Metrics and replies of single public posts come from `api.fxtwitter.com`, a third-party service that needs no login. Put the people you follow for this in an X List and each run reads your account once instead of once per person.
-- For video, the agent uses whatever tools your machine has; this repo ships none.
+- For the videos of the `social-x` skills, the agent uses whatever tools your machine has.
+- For `social-youtube`: a Mac with Apple silicon, [`uv`](https://docs.astral.sh/uv/), `node` 22 or later, `ffmpeg` and Google Chrome. The first run downloads several GB of speech packages and models, and xterm.js at a pinned version.
 - For `social-reddit`: any Reddit reader the agent has (for example `agent-reach` or a browser tool). Reddit often blocks automated reads; the skill then asks you to paste the content instead of retrying.
 
 ### Link the skills
@@ -115,6 +117,9 @@ What you say, and what the skill does:
 | `/social-x` "posted" | Checks the live version, moves the draft into the posted log, keeping both the draft and the final text, then saves |
 | `/social-x-write` "Save this post" (with a screenshot or text) | Adds the original text to your reference materials |
 | `/social-reddit` "Post my project to Reddit, goal: users" | Asks or recommends 2 to 3 subreddits with reasons, reads their rules and hot posts (or asks you to paste them), then gives 2 drafts with a rule-by-rule check |
+| `/social-youtube` | Starts a new video with 2 to 3 topics, each with a real picture already shot. Stops for you at the topic, the script and the film |
+| `/social-youtube` "continue" | Where each unfinished video stands and what is missing, read from its draft and files; then goes on with the latest one |
+| `/social-youtube` "Is this one any good?" (with a video file) | Whether a viewer would finish it and where they would leave, what is not believable, the 3 things to change first |
 | "Anything I can answer in r/... lately?" | Picks about 3 recent threads you can answer from experience, each with a link, why it fits you and a reply draft |
 
 ### Helper scripts
@@ -129,6 +134,10 @@ python3 tools/recent_work.py remote               # recent commits and releases 
 python3 social-x/scripts/xlen.py FILE             # count a post the way X does
 python3 social-x/scripts/xread.py hot --list ID   # posts of an X List from the last 48 hours, fastest growing first
 python3 social-x/scripts/xread.py post LINK       # views, author followers and replies of single posts, no login
+social-youtube/scripts/record.py OUT.json --type "CMD"   # record a real terminal run, to be replayed in a film
+social-youtube/scripts/say.py VIDEO               # say a video's lines in its voice, and listen back to each
+social-youtube/scripts/cut.py VIDEO               # draw the pictures to the voice and make the video
+social-youtube/scripts/watch.py FILE OUTDIR       # a video as pictures and words, with empty, still and silent parts
 ```
 
 `xlen.py` counts a link as 23 and CJK or full-width characters as 2:
@@ -142,14 +151,15 @@ Exit codes:
 
 | Script | Code | Meaning |
 | --- | --- | --- |
-| `data.py` | 0 / 1 | Done / the commit failed (error printed) |
+| `data.py` | 0 / 1 | Done / the changes are not saved (error printed) |
 | `recent_work.py` | 0 / 2 | Done / wrong usage, or `gh` not available in `remote` mode |
 | `xlen.py` | 0 | Always (it only counts) |
 | `xread.py` | 0 / 1 / 2 | At least one source was read (`read` counts each source, `failed` lists the rest) / none was / wrong usage |
+| `record.py`, `say.py`, `cut.py`, `watch.py` | 0 / 1 / 2 | Done / not done, and the earlier file stays / wrong usage |
 
 ## Your data
 
-Your data lives outside this public repo, in `$SOCIAL_POST_DATA`, else `$XDG_DATA_HOME/social-post` (default `~/.local/share/social-post`). Each skill only touches its own platform's folder:
+Your data lives outside this public repo. Content and records are in `$SOCIAL_POST_DATA`, else `$XDG_DATA_HOME/social-post` (default `~/.local/share/social-post`). Each skill only touches its own platform's folder:
 
 ```text
 x/
@@ -165,7 +175,13 @@ x/
 reddit/
   accounts/<account>/   # profile, ideas, drafts, posts
   subs/<subreddit>.md   # rules (with date and source), posting thresholds, title patterns from hot posts
+youtube/
+  about.md  topics.md  posts.jsonl   # your experiences and opinions, topic ideas, published videos
+  voices/                            # your reference recordings (stay out of git)
+  <number-name>/                     # one video: draft, lines, terminal takes, pictures, review, film (sound and film stay out of git)
 ```
+
+`social-youtube` keeps your preferences and voice settings in `$XDG_CONFIG_HOME/social-post/youtube/` (default `~/.config`), and files it can make again in `$XDG_CACHE_HOME/social-post/youtube/` (default `~/.cache`).
 
 The folder is a local git repo: the skills commit to it after each write and create it on the first save. They never push it; whether and where you back it up is up to you.
 
@@ -174,6 +190,7 @@ The folder is a local git repo: the skills commit to it after each write and cre
 - Reading only: the `twitter` CLI (`feed`, `list`, `user`, `user-posts`, `tweet`) for X, through your logged-in account; `api.fxtwitter.com` for single public posts (no login; it sees which post was requested); and whatever Reddit reader the agent has. No write commands.
 - `recent_work.py`: read-only `git` commands in the folders you name (`log`, `rev-list`, `remote get-url`, `for-each-ref`), and read-only `gh` calls (`repo view`, `repo list`, `api`) to label each repo public, private or other.
 - `data.py`: `git init`, `add` and `commit` inside your data folder only.
+- `social-youtube`: the programs you ask it to record; `ffmpeg`; Google Chrome without a window, to draw the pictures; speech models that run on your Mac. Downloads packages from PyPI and GitHub, models from Hugging Face, and xterm.js from npm. Your voice is not uploaded.
 - No telemetry. Drafts and records stay on your machine; text leaves it only when you post it yourself.
 
 ## Contributing
@@ -182,14 +199,14 @@ The folder is a local git repo: the skills commit to it after each write and cre
 
   ```console
   $ python3 -m unittest discover -s tests
-  .................
+  .........................................
   ----------------------------------------------------------------------
-  Ran 17 tests in 1.238s
+  Ran 41 tests in 27.531s
 
   OK
   ```
 
-- When changing a skill, run the scenarios in its `evals/scenarios.md` before and after, and record whether each reached the expected behavior.
+- When changing a skill, run the scenarios in its `evals/` before and after, and record whether each reached the expected behavior.
 
 ## License
 

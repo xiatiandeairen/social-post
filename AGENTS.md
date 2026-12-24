@@ -1,6 +1,6 @@
 # social-post
 
-六个只能按名字调用的 skill（X 五个、Reddit 一个）加它们共用的脚本 `tools/`：给用户的 X、Reddit 账号准备内容，记下发出的内容和数据。
+七个只能按名字调用的 skill（X 五个、Reddit 一个、YouTube 一个）加它们共用的脚本 `tools/`：给用户的 X、Reddit、YouTube 账号准备内容，记下发出的内容和数据。
 
 ## 职责范围
 
@@ -13,9 +13,10 @@
   - `social-x-promote`：推广用户的产品
   - `social-x-write`：把用户想说的写成帖子或 thread
   - `social-reddit`：Reddit 的帖子和回复，按版块规则对照，挑值得回复的帖子
-  - `tools/`：两个 skill 共用的数据存取和近期工作素材；只服务 X 的脚本放 `social-x/scripts/`
+  - `social-youtube`：YouTube 视频从选题做到能上传，自带录终端、念旁白、剪片、看片四个脚本
+  - `tools/`：几个 skill 共用的数据存取和近期工作素材；只服务一个平台的脚本放 `social-x/scripts/`、`social-youtube/scripts/`
 - 不负责：
-  - 发帖、回复、点赞、投票、私信：归用户
+  - 发帖、上传视频、回复、点赞、投票、私信：归用户
   - 亲身经历和数字：归用户，没有就问，不编
   - `social-x-promote`、`social-x-write` 和 `social-reddit` 的核心观点：归用户；`social-x-trend`、`social-x-reply` 的角度和梗由 agent 出，用户发出去就算认可
   - 产品卖给谁、主打什么：归用户或 `market-it`，`social-x-promote` 只在没有现成结论时补一句并请用户确认
@@ -25,27 +26,28 @@
 
 ## 完成标准
 
-`python3 -m unittest discover -s tests` 全过才算完成。改了某个 skill 的文字（`SKILL.md`、`common.md`、`patterns.md`、`voices/`）时，另把它 `evals/scenarios.md` 里相关的场景改前改后各跑一遍，结果追加到该文件的"运行记录"。
+`python3 -m unittest discover -s tests` 全过才算完成。改了某个 skill 的文字（`SKILL.md`、`common.md`、`patterns.md`、`voices/`）时，另把它 `evals/scenarios.md` 里相关的场景改前改后各跑一遍，结果追加到该文件的"运行记录"；`social-youtube` 的场景在 `evals/evals.json`，用 `skill-eval` 或子 agent 跑。
 
 ## 硬约束
 
-- 仓库是公开的：用户的个人数据（profile、草稿、发帖记录、收录的素材、版块记录）只放在 `python3 tools/data.py dir` 给出的数据目录，不进仓库（`tests/test_tools.py` 的 `Repo` 按文件名检查，写进别的文件里的查不出）。
+- 仓库是公开的，个人数据一律不进仓库，按 XDG 分类存放：内容和记录在 data（`python3 tools/data.py dir`），偏好和设置在 config（`~/.config/social-post/`），能重新生成的在 cache（`~/.cache/social-post/`）。X 和 Reddit 的偏好写在各自账号的 `profile.md` 里，跟着 data 走（`tests/test_tools.py` 的 `Repo` 按文件名检查，写进别的文件里的查不出）。
 - 对外平台只读：skill 不发帖、点赞、投票、回复、私信，只用读取工具的读命令（`xread.py` 只拼读命令，有测试；skill 文字里的约束无检查）；`recent_work.py` 只跑只读的 `git`、`gh` 命令（无检查）。
-- `data.py save` 只在数据目录里 `init`、`add`、`commit`，不推送（无检查；建议在 `tests/test_tools.py` 的 `Data` 用例里给数据仓库配一个 remote，断言 save 后 remote 没有新提交）。
+- `data.py save` 只在数据目录里 `init`、`add`、`commit`，不推送；`youtube/` 下的声音、录像、成片不提交（有测试）。不推送这条无检查（建议在 `tests/test_tools.py` 的 `Data` 用例里给数据仓库配一个 remote，断言 save 后 remote 没有新提交）。
 - 脚本只输出事实，能不能用、怎么写的判断写在 `SKILL.md`（无检查）。
 
 ## 先问人
 
-- 改数据目录的布局或记录字段（目录结构、`posts.jsonl` 的字段）：用户已有的数据在 XDG 目录里，不会跟着改。
+- 改 data、config 的布局或字段（目录结构、`posts.jsonl`、`voices.json`、`lines.json`）：用户已有的数据在 XDG 目录里，不会跟着改。
 
 ## 做什么读什么
 
 | 任务 | 读 |
 | --- | --- |
-| 改某个 skill 的行为 | 该 skill 的 `SKILL.md`、`evals/scenarios.md` |
+| 改某个 skill 的行为 | 该 skill 的 `SKILL.md`、`evals/scenarios.md`（`social-youtube` 是 `evals/evals.json`） |
 | 改 X 五个 skill 都要守的规则 | `social-x/common.md`，改完五个 skill 的场景都受影响 |
 | 改 X 的写法套路或语气模板 | `social-x-write/patterns.md`、`social-x-write/voices/` |
-| 改脚本的参数、输出或退出码 | 脚本顶部的 docstring；调用方说明在 `social-x/common.md` 和 `social-reddit/SKILL.md` 的"数据"节 |
+| 改脚本的参数、输出或退出码 | 脚本顶部的 docstring；调用方说明在 `social-x/common.md`、`social-reddit/SKILL.md` 的"数据"节、`social-youtube/references/making.md`；YouTube 的文件位置和格式在 `social-youtube/scripts/common.py` 开头 |
+| 改 `say.py`、`watch.py` 的依赖 | 旁边的 `.lock`，改完跑 `uv lock --script <脚本>`，再真念一句：`torch` 换新版会念不出来 |
 
 ## 坑
 

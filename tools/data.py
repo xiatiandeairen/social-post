@@ -5,16 +5,22 @@
   data.py save -m MESSAGE    commit every change in it to its local git repo, creating the repo if there is none
 
 The data directory is $SOCIAL_POST_DATA, else $XDG_DATA_HOME/social-post (default ~/.local/share/social-post).
-It is kept out of this public repo. Layout: one folder per platform (x/, reddit/); each skill reads its own (see its SKILL.md).
-save prints one JSON line: {"data", "committed"}; committed is false when nothing changed.
-Exit codes: 0 ok, 1 the commit failed (the error is printed).
+It is kept out of this public repo. Layout: one folder per platform (x/, reddit/, youtube/); each skill reads its own (see its SKILL.md).
+save prints one JSON line: {"data", "committed"}; committed is false when there is nothing left to commit.
+When another save is running it waits for it, up to 10 seconds. Sound and film files in youtube/ are never committed.
+Exit codes: 0 ok, 1 the changes are not saved (the error is printed).
 """
 import argparse
 import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
+
+WAIT_S = 10
+BUSY = (".lock", "cannot lock", "nothing to commit", "not a git repository")  # another save is between two of its steps
+NOT_IN_GIT = ("youtube/voices/", "youtube/**/voice/", *(f"youtube/**/*.{x}" for x in ("mp4", "mov", "mkv", "webm", "wav", "mp3", "m4a", "aiff", "flac")))
 
 
 def data_dir() -> Path:
@@ -24,19 +30,40 @@ def data_dir() -> Path:
 
 
 def git(d: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(d), *args], capture_output=True, text=True, timeout=120)
+    return subprocess.run(["git", "-C", str(d), *args], capture_output=True, text=True, timeout=120,
+                          env=os.environ | {"LANGUAGE": "en"})  # BUSY is matched in English
+
+
+def commit(d: Path, message: str) -> tuple[bool, str]:
+    """Commit every change: (made a commit, error)."""
+    if (r := git(d, "add", "-A")).returncode:
+        return False, r.stderr.strip()
+    if (r := git(d, "diff", "--cached", "--quiet")).returncode != 1:
+        return False, r.stderr.strip()
+    r = git(d, "commit", "-q", "-m", message)
+    return r.returncode == 0, "" if r.returncode == 0 else r.stderr.strip() or r.stdout.strip() or "git commit failed"
+
+
+def leave_out(d: Path) -> None:
+    f = d / ".git/info/exclude"
+    have = f.read_text().splitlines() if f.exists() else []
+    if missing := [x for x in NOT_IN_GIT if x not in have]:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("\n".join(have + missing) + "\n")
 
 
 def save(d: Path, message: str) -> dict:
     if not (d / ".git").exists():
         d.mkdir(parents=True, exist_ok=True)
         git(d, "init", "-q")
-    git(d, "add", "-A")
-    committed = git(d, "diff", "--cached", "--quiet").returncode != 0
-    if committed:
-        r = git(d, "commit", "-q", "-m", message)
-        if r.returncode != 0:
-            raise RuntimeError(f"commit failed: {r.stderr.strip() or r.stdout.strip()}")
+    leave_out(d)
+    end = time.monotonic() + WAIT_S
+    committed, error = commit(d, message)
+    while error and any(x in error for x in BUSY) and time.monotonic() < end:
+        time.sleep(0.2)
+        committed, error = commit(d, message)
+    if error:
+        raise RuntimeError(f"not saved: {error}")
     return {"data": str(d), "committed": committed}
 
 

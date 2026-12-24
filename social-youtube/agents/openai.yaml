@@ -1,0 +1,5 @@
+interface:
+  display_name: "Social YouTube"
+  short_description: "把一条英文 YouTube 视频从选题做到能上传"
+policy:
+  allow_implicit_invocation: false

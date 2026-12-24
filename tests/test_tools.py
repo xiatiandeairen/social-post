@@ -128,11 +128,12 @@ class RecentWork(unittest.TestCase):
 
 
 class Repo(unittest.TestCase):
-    PERSONAL = {"profile.md", "posts.jsonl", "drafts.md", "materials.md", "followers.jsonl", "ideas.md"}
+    PERSONAL = {"profile.md", "posts.jsonl", "drafts.md", "materials.md", "followers.jsonl", "ideas.md",
+                "preferences.md", "voices.json", "about.md", "topics.md", "script.zh.md", "lines.json", "ref.wav"}
 
     def test_every_skill_is_manual_only_and_named_after_its_folder(self):
         skills = sorted(ROOT.glob("social-*/SKILL.md"))
-        self.assertEqual(len(skills), 6)
+        self.assertEqual(len(skills), 7)
         for f in skills:
             head = f.read_text().split("---")[1]
             self.assertIn(f"name: {f.parent.name}\n", head)

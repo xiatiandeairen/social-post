@@ -1,0 +1,23 @@
+/* The look every film starts from: black ground, big condensed capitals, one accent, real windows shown straight on. */
+*{margin:0;box-sizing:border-box}
+:root{--bg:#121212;--fg:#fff8e7;--dim:#a3a8b3;--accent:#ff9d4d;--red:#f0384b;--green:#5cc46b;--blue:#60a5fa;--violet:#a78bfa}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--fg);font-family:"Avenir Next",system-ui}
+.s{position:absolute;inset:0;visibility:hidden}
+.abs{position:absolute}
+.big{font-family:"Avenir Next Condensed";font-weight:900;text-transform:uppercase;letter-spacing:-1px;line-height:.95}
+.note{position:absolute;left:100px;bottom:48px;font:500 26px system-ui;color:#8b8f98}
+svg.top{position:absolute;left:0;top:0;width:1920px;height:1080px}
+/* A cut-out of a real screenshot, see strip() */
+.board{position:absolute;overflow:hidden;background:#1d1e21;border-radius:44px;box-shadow:0 30px 90px #000a}
+.board i{position:absolute;left:0;background-size:100% auto}
+/* A terminal window: <div class="s term"><div class=bar><i></i>name<b>real run, sped up</b></div><div class=t id=...></div></div> */
+.term{background:#1a1b1e}
+.bar{position:absolute;left:0;right:0;top:0;height:54px;background:#2a2b2f;color:#b9bcc4;font:500 24px system-ui;display:flex;align-items:center;justify-content:center}
+.bar i{position:absolute;left:24px;width:17px;height:17px;border-radius:50%;background:#ff5f57;box-shadow:28px 0 #febc2e,56px 0 #28c840}
+.bar b{position:absolute;right:28px;font-weight:500;color:var(--accent)}
+.t{position:absolute;left:44px;top:80px}
+.xterm-viewport{overflow:hidden!important;background:transparent!important}
+.chip{position:absolute;right:60px;top:110px;font-size:110px;padding:12px 40px 4px;color:#121212;border-radius:14px}
+.card{position:absolute;background:#1d1e21;border-radius:28px;padding:38px 48px;width:1240px;left:180px}
+.card b{font-size:62px;display:block}
+.card span{font-size:36px;color:var(--dim)}
