@@ -17,6 +17,7 @@ data 是 `python3 $REPO/tools/data.py dir` 下的 `xiaohongshu/`；config 是 `$
 | 位置 | 文件 | 放什么 |
 | --- | --- | --- |
 | config | `profile.md` | 方向、给谁看、不碰什么、不能公开的、参照账号和喜欢哪一点、改过的开关、发布默认值 |
+| data | `looks/` | 画法样张，和用户对每种画法说过的话；做图前看 |
 | data | `posts/<开工日期>-<名字>/post.md` | 这一篇的全部决定，见下 |
 | data | 同目录 `images/`、`source/` | 成品图、改图时要用的源文件 |
 | data | `posts.jsonl` | 已发的，每篇一行 |

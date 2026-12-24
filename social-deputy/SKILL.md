@@ -57,6 +57,8 @@ disable-model-invocation: true
 | 小红书 | `$REPO/social-xiaohongshu/references/common.md`、`$REPO/social-xiaohongshu-post/SKILL.md` |
 | X | `$REPO/social-x/common.md`，再按内容选一个：想说的读 `$REPO/social-x-write/SKILL.md`，推产品读 `$REPO/social-x-promote/SKILL.md`，蹭热度读 `$REPO/social-x-trend/SKILL.md` |
 
+图和视频两个平台都先读 `$REPO/social-xiaohongshu-post/references/making.md` 的「画法」：封面（X 是那张配图）用两三种差别大的画法各做一张真的，一起送主编挑，不拿去问用户。
+
 下面几处以本文件为准：
 
 - 方向已经由委托书定了，它们的选题一步不做。
