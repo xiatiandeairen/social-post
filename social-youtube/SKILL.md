@@ -77,7 +77,7 @@ disable-model-invocation: true
 
 - "过"只对用户当时看的那一版有效：之后改了稿子、数字或声音，把改动给用户再看一次，章节和 AI 披露重新核对。
 - 同时做几条互不影响：各在各的目录，渲染这类重活有 `aq` 时用 `aq run -- <命令>` 排队。
-- 写过 data 之后跑 `python3 $REPO/tools/data.py save -m "<英文 chore 提交信息>"`，它只在本地提交。声音、录像和成片不进 git。
+- 写过 data 之后跑 `python3 $REPO/tools/data.py save --only youtube -m "<英文 chore 提交信息>"`，它只在本地提交 `youtube/`，不带上别的平台没写完的。声音、录像和成片不进 git。
 
 ## 评审
 
