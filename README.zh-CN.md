@@ -2,7 +2,7 @@
 
 # social-post
 
-**替你写 X 和 Reddit 帖子草稿、做 YouTube 视频，由你自己发布的 agent skill。**
+**替你写 X 和 Reddit 帖子草稿、做 YouTube 视频和小红书图文，由你自己发布的 agent skill。**
 
 草稿建立在你自己的观点、说话方式和发帖记录上，复制就能发。<br>
 这里的 skill 都不会替你发帖、点赞、投票或回复。
@@ -71,6 +71,8 @@ skill 的说明用中文写成。Reddit 草稿按版块用的语言写。
 | `social-x-write` | 写你想说的：经历、观点、素材、thread，或模仿某条帖子的结构 |
 | `social-reddit` | 给指定 Reddit 账号按版块规则写帖子和回复（每次 2 版，各附标题、建议的 flair 和规则对照），挑出值得去回复的别人的帖子，并报出新号离版块的 karma 或注册时长门槛还差多少 |
 | `social-youtube` | 把一条英文 YouTube 视频从选题做到能上传：找真能拍出来的题，录真实运行，先写中文稿给你审，用你的克隆声或现成 AI 声念，剪成片，再让没参与的 agent 评审。你通常只停 3 次：选题、审稿、审片 |
+| `social-xiaohongshu` | 小红书的总台：第一次用时建档，记住你的偏好，说出每篇走到哪、哪篇在等你，发后记数据 |
+| `social-xiaohongshu-post` | 把一篇小红书图文从选题做到能发布：3 个题、3 版文案，出图（可以带一张实况图），放进"照片"的新相簿，再给一份照着就能发的步骤。文案和成品先由没参与的 agent 打分。你通常停 3 次：选题、文案、整篇 |
 
 所有 skill 都只能按名字调用，agent 不会自己启动它们。
 
@@ -80,12 +82,12 @@ skill 的说明用中文写成。Reddit 草稿按版块用的语言写。
 git clone https://github.com/xiatiandeairen/social-post.git
 cd social-post
 mkdir -p ~/.claude/skills
-for s in social-x social-x-trend social-x-reply social-x-promote social-x-write social-reddit social-youtube; do
+for s in social-x social-x-trend social-x-reply social-x-promote social-x-write social-reddit social-youtube social-xiaohongshu social-xiaohongshu-post; do
   ln -s "$PWD/$s" ~/.claude/skills/$s      # Codex：~/.codex/skills/
 done
 ```
 
-然后在会话里输入 `/social-x`、`/social-reddit` 或 `/social-youtube`，说清写给哪个号、想做什么。第一次用时 skill 会建好你的数据目录（见[你的数据](#你的数据)），并问它还不知道的信息。
+然后在会话里输入 `/social-x`、`/social-reddit`、`/social-youtube` 或 `/social-xiaohongshu`，说清写给哪个号、想做什么。第一次用时 skill 会建好你的数据目录（见[你的数据](#你的数据)），并问它还不知道的信息。
 
 ## 安装
 
@@ -96,11 +98,12 @@ done
 - `social-x` 系列：找新帖要一个已登录的 `twitter` 命令行读取工具（用到 `feed`、`list`、`user`、`user-posts`、`tweet`）。单条公开帖子的数据和回复走第三方服务 `api.fxtwitter.com`，不用登录。建一个 X List 放你关注的人，每次就只用你的账号读一次，不用逐个读。
 - `social-x` 系列做视频时，agent 用你机器上已有的工具。
 - `social-youtube`：Apple 芯片的 Mac、[`uv`](https://docs.astral.sh/uv/)、`node` 22 及以上、`ffmpeg`、Google Chrome。第一次运行会下载几 GB 的语音依赖和模型，以及固定版本的 xterm.js。
+- `social-xiaohongshu-post`：Mac、Google Chrome、`node` 22 及以上；做动图还要 `ffmpeg`，放进"照片"还要 Xcode 命令行工具（`swift`）。第一次出图会下载约 15 MB 的思源黑体。找同类笔记要一个能读小红书的工具（例如 `agent-reach`），用你自己登录的小号；没有也能用，只是选题会标明没有证据。
 - `social-reddit`：agent 手上任何能读 Reddit 的工具（比如 `agent-reach` 或浏览器工具）。Reddit 常拦自动访问，读不到时 skill 不重试，改为请你贴内容。
 
 ### 链接 skill
 
-按[快速开始](#快速开始)把每个 skill 目录软链到 agent 的 skills 目录。X 的五个 skill 共用 `social-x/common.md` 和里面的脚本。软链要指向这个仓库里的目录：skill 靠解开软链找到旁边共用的文件。
+按[快速开始](#快速开始)把每个 skill 目录软链到 agent 的 skills 目录。X 的五个 skill 共用 `social-x/common.md` 和里面的脚本；小红书的两个要一起装。软链要指向这个仓库里的目录：skill 靠解开软链找到旁边共用的文件。
 
 ## 用法
 
@@ -120,6 +123,9 @@ done
 | `/social-youtube` | 开一条新视频：给 2～3 个题，每个都已经拍了一个真实画面。选题、稿子、成片三处停下等你 |
 | `/social-youtube 继续` | 从草稿和文件里看出每条没做完的视频走到哪、缺什么，再接着做最近那条 |
 | `/social-youtube` "看看这个视频行不行"（附视频文件） | 观众会不会看完、从哪里想走，哪句不可信，最该先改的 3 处 |
+| `/social-xiaohongshu`（不说别的） | 列出没发完的各篇走到哪、哪篇在等你；第一次用先问几个问题建档 |
+| `/social-xiaohongshu` "做一篇……" | 3 个题选 1 个，3 版文案选 1 版，做好图给你看整篇，最后给发布步骤 |
+| `/social-xiaohongshu`（附后台截图） | 记下这篇的数据，说哪里好、哪里差，下一篇重点改哪一处 |
 | "最近 r/... 有什么我能答的？" | 挑出 3 个左右你能用亲身经历回答的帖子，各附链接、为什么适合你答、一份回复草稿 |
 
 ### 辅助脚本
@@ -128,7 +134,7 @@ skill 会调用它们，你也可以自己跑。脚本只给事实，判断交�
 
 ```bash
 python3 tools/data.py dir                         # 输出数据目录
-python3 tools/data.py save -m "chore: log v2"     # 把数据目录的改动提交进它的本地 git 仓库
+python3 tools/data.py save -m "chore: log v2"     # 把数据目录的改动提交进它的本地 git 仓库；--only x 只提交一个平台
 python3 tools/recent_work.py local --root DIR     # DIR 下各 git 仓库最近的提交和 tag，带是否公开、是否已推送
 python3 tools/recent_work.py remote               # 你在 GitHub 上各仓库最近的提交和发版
 python3 social-x/scripts/xlen.py FILE             # 按 X 的规则算字数
@@ -138,6 +144,8 @@ social-youtube/scripts/record.py OUT.json --type "CMD"   # 录一次真实的终
 social-youtube/scripts/say.py VIDEO               # 用这条视频的声音念台词，再逐句反听
 social-youtube/scripts/cut.py VIDEO               # 按旁白画出画面，合成视频
 social-youtube/scripts/watch.py FILE OUTDIR       # 把视频变成图和文字，标出空屏、静止、没声音的时段
+social-xiaohongshu-post/scripts/shoot PAGE.html -o DIR     # 把网页出成小红书的图，报出被截断的字和实际用到的字体
+social-xiaohongshu-post/scripts/to-photos ALBUM IMAGE...   # 去掉拍摄位置，放进"照片"的一个新相簿
 ```
 
 `xlen.py` 把链接算 23，中日韩和全角字符算 2：
@@ -156,6 +164,7 @@ $ printf 'Six agents on one Mac, and I spend more time stopping them from fighti
 | `xlen.py` | 0 | 总是 0（只算字数） |
 | `xread.py` | 0 / 1 / 2 | 至少读到一个来源（没读到的列在 `failed`，各来源条数在 `read`）/ 一个都没读到 / 用法错误 |
 | `record.py`、`say.py`、`cut.py`、`watch.py` | 0 / 1 / 2 | 完成 / 没做成，之前的文件还在 / 用法错误 |
+| `shoot`、`to-photos` | 0 / 1 | 完成 / 没做成，原因在 stderr |
 
 ## 你的数据
 
@@ -179,9 +188,12 @@ youtube/
   about.md  topics.md  posts.jsonl   # 你的经历和观点、题库、已发布的视频
   voices/                            # 你的参考录音（不进 git）
   <编号-名字>/                       # 一条视频：草稿、台词、终端录制、画面、评审、成片（声音和成片不进 git）
+xiaohongshu/
+  ideas.md  checks.md  posts.jsonl   # 题库和你的真事、你打回过的要求、已发布的笔记和数据
+  posts/<日期-名字>/                 # 一篇：选题、文案、分数，source/ 里的网页，images/ 里的成品图
 ```
 
-`social-youtube` 的偏好和声音设置放在 `$XDG_CONFIG_HOME/social-post/youtube/`（默认 `~/.config`），能重新生成的文件放在 `$XDG_CACHE_HOME/social-post/youtube/`（默认 `~/.cache`）。
+YouTube 和小红书的偏好设置放在 `$XDG_CONFIG_HOME/social-post/<平台>/`（默认 `~/.config`），能重新生成的文件放在 `$XDG_CACHE_HOME/social-post/<平台>/`（默认 `~/.cache`）。
 
 这个目录是一个本地 git 仓库：skill 每次写完数据就提交一次，第一次保存时自动建仓库。skill 从不推送它；要不要备份、备份到哪里由你决定。
 
@@ -191,6 +203,7 @@ youtube/
 - `recent_work.py`：在你指定的目录里跑只读的 `git` 命令（`log`、`rev-list`、`remote get-url`、`for-each-ref`），以及只读的 `gh` 调用（`repo view`、`repo list`、`api`），给每个仓库标上公开、私有或其他。
 - `data.py`：只在你的数据目录里跑 `git init`、`add`、`commit`。
 - `social-youtube`：你让它录的程序；`ffmpeg`；不开窗口的 Google Chrome（画画面用）；在你的 Mac 上运行的语音模型。会从 PyPI 和 GitHub 下载依赖，从 Hugging Face 下载模型，从 npm 下载 xterm.js。你的声音不会上传。
+- `social-xiaohongshu-post`：不开窗口的 Google Chrome（出图用）；`ffmpeg`；用 AppleScript 在"照片"里建一个新相簿并导入图片，不碰已有的相簿。字体从 GitHub 下载。
 - 没有遥测。草稿和记录都留在你的机器上；文字只在你自己发出时才离开。
 
 ## 参与开发

@@ -1,7 +1,9 @@
 import datetime
 import importlib.util
 import json
+import os
 import subprocess
+import sys
 import tempfile
 import unittest
 import unittest.mock
@@ -129,11 +131,12 @@ class RecentWork(unittest.TestCase):
 
 class Repo(unittest.TestCase):
     PERSONAL = {"profile.md", "posts.jsonl", "drafts.md", "materials.md", "followers.jsonl", "ideas.md",
-                "preferences.md", "voices.json", "about.md", "topics.md", "script.zh.md", "lines.json", "ref.wav"}
+                "preferences.md", "voices.json", "about.md", "topics.md", "script.zh.md", "lines.json", "ref.wav",
+                "post.md", "checks.md"}
 
     def test_every_skill_is_manual_only_and_named_after_its_folder(self):
         skills = sorted(ROOT.glob("social-*/SKILL.md"))
-        self.assertEqual(len(skills), 7)
+        self.assertEqual(len(skills), 9)
         for f in skills:
             head = f.read_text().split("---")[1]
             self.assertIn(f"name: {f.parent.name}\n", head)
@@ -179,6 +182,42 @@ class Data(unittest.TestCase):
         git(self.d, "config", "core.hooksPath", str(hooks))
         with self.assertRaises(RuntimeError):
             data.save(self.d, "chore: log post")
+
+    def test_save_only_one_platform_leaves_the_rest_alone(self):
+        for f in ("xiaohongshu/ideas.md", "youtube/notes.md", "x/posts.jsonl"):
+            (self.d / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.d / f).write_text("1\n")
+        data.git(self.d.parent, "init", "-q", str(self.d))
+        data.git(self.d, "add", "x")
+        self.assertTrue(data.save(self.d, "chore: ideas", "xiaohongshu")["committed"])
+        self.assertEqual(data.git(self.d, "show", "--name-only", "--format=").stdout.split(), ["xiaohongshu/ideas.md"])
+        self.assertIn("A  x/posts.jsonl", data.git(self.d, "status", "--short").stdout)
+        self.assertFalse(data.save(self.d, "chore: noop", "xiaohongshu")["committed"])
+        for wrong in ("xiaohongsu", "Xiaohongshu", "", ".", "*", "x/a"):
+            with self.subTest(wrong), self.assertRaises(RuntimeError):
+                data.save(self.d, "chore: typo", wrong)
+
+    def test_another_save_commits_our_files_first(self):
+        """git's words when ours are already committed; the last two appear when other folders still have unsaved files."""
+        for said in ("nothing to commit, working tree clean", "nothing added to commit but untracked files present", "no changes added to commit"):
+            with self.subTest(said), unittest.mock.patch.object(data, "commit", side_effect=[(False, said), (False, "")]):
+                self.assertFalse(data.save(self.d, "chore: x")["committed"])
+
+    def test_saves_at_the_same_time_keep_everything_apart(self):
+        names = [f"p{i}" for i in range(6)]
+        for n in names:
+            (self.d / n).mkdir(parents=True)
+            (self.d / n / "a.md").write_text(n)
+        data.git(self.d.parent, "init", "-q", str(self.d))
+        runs = [subprocess.Popen([sys.executable, ROOT / "tools/data.py", "save", "--only", n, "-m", f"chore: {n}"],
+                                 env={**os.environ, "SOCIAL_POST_DATA": str(self.d)}, stdout=subprocess.PIPE, stderr=subprocess.PIPE) for n in names]
+        for r in runs:
+            out, err = r.communicate(timeout=60)
+            self.assertEqual(r.returncode, 0, err)
+            self.assertTrue(json.loads(out)["committed"])
+        log = data.git(self.d, "log", "--name-only", "--format=>%s").stdout.split("\n")
+        got = {line[1:]: log[i + 2] for i, line in enumerate(log) if line.startswith(">")}
+        self.assertEqual(got, {f"chore: {n}": f"{n}/a.md" for n in names})
 
 
 if __name__ == "__main__":

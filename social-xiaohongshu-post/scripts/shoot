@@ -1,0 +1,268 @@
+#!/usr/bin/env node
+/* 把网页出成小红书的图。只报事实，好不好看由你判断。
+
+用法:
+  shoot <网页> -o <目录>                          每个 class="p" 的元素出一张 <id>.png
+  shoot <网页> -o <目录> --video                  有 data-seconds 的页另录一段 <id>.mp4
+  shoot --preview <图…> -o <png>                  几张封面摆进手机列表，标题取文件名
+  shoot --preview <图…> --title <标题> --body <正文文件> -o <png>
+                                                  一整篇在手机上的样子：列表里的封面、逐张图、标题和正文
+
+网页的约定:
+  每个 .p 是一张图，1080×1440（出图 2160×2880），id 就是文件名，用发布顺序开头，如 1-封面。
+  字体写 "Noto Sans SC"（思源黑体，字重 100～900），脚本负责装进网页；第一次用时下载约 15 MB 到 cache。
+  会动的页写 data-seconds="3"，并提供 draw(t, id)：画出第 t 秒的样子，可以返回 Promise。
+  静态图画的是最后一刻，和视频的最后一帧相同。
+
+每张图输出一行 JSON:
+  id、file、text（图上的字）、cut（超出页面或被框截断的字）、fonts（实际用到的字体）
+  有 video 时带 video；页里有 iframe 时带 iframes，里面的字不在检查范围内。
+退出码: 0 出完了（cut 不为空也是 0）；1 没出成，原因在 stderr，不留下半套图。 */
+const {spawn} = require('node:child_process'), {createHash} = require('node:crypto'), {parseArgs} = require('node:util');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), {pathToFileURL} = require('node:url');
+
+const W = 1080, H = 1440, FPS = 30;
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+// 版本钉死：同一篇隔几个月改一张图，字形和换行不能变
+const FONT_URL = 'https://raw.githubusercontent.com/notofonts/noto-cjk/165c01b46ea533872e002e0785ff17e44f6d97d8/Sans/Variable/OTF/Subset/NotoSansSC-VF.otf';
+const FONT_SHA = 'd13ed01ec8aa45d6178999b648e96fb92150683e9f8e2a581f2acf208dcbe44b';
+
+class Stop extends Error {}
+const cleanups = [];
+const cleanup = () => { while (cleanups.length) try { cleanups.pop()(); } catch {} };
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { cleanup(); process.exit(1); });
+process.on('uncaughtException', e => { cleanup(); console.error(e.stack); process.exit(1); });
+const readable = url => url.replace(/(%[0-9a-f]{2})+/gi, x => { try { return decodeURIComponent(x); } catch { return x; } });
+
+function tempDir() {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'shoot-'));
+  cleanups.push(() => fs.rmSync(d, {recursive: true, force: true, maxRetries: 10, retryDelay: 100}));
+  return d;
+}
+
+async function font() {
+  const dir = path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'social-post/xiaohongshu');
+  const file = path.join(dir, 'NotoSansSC-VF.otf');
+  if (fs.existsSync(file)) return file;
+  console.error('第一次用，下载思源黑体（约 15 MB）');
+  const res = await fetch(FONT_URL).catch(e => { throw new Stop(`字体下载失败：${e.cause?.message || e.message}`); });
+  if (!res.ok) throw new Stop(`字体下载失败：HTTP ${res.status}`);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (createHash('sha256').update(bytes).digest('hex') !== FONT_SHA) throw new Stop('下载的字体和预期的不是同一份，没有使用');
+  fs.mkdirSync(dir, {recursive: true});
+  const part = `${file}.${process.pid}`;
+  fs.writeFileSync(part, bytes);
+  fs.renameSync(part, file);
+  return file;
+}
+
+async function openPage(file) {
+  if (!fs.existsSync(CHROME)) throw new Stop(`没有找到 Chrome：${CHROME}（可以用环境变量 CHROME 指定）`);
+  const fontFile = await font(), profile = tempDir();
+  const chrome = spawn(CHROME, ['--headless=new', '--hide-scrollbars', '--no-first-run', '--remote-debugging-port=0',
+    `--user-data-dir=${profile}`, 'about:blank'], {stdio: ['ignore', 'ignore', 'pipe'], detached: true});
+  // 只杀主进程，子进程在机器忙的时候会留很久：连整组一起结束
+  cleanups.push(() => process.kill(-chrome.pid, 'SIGKILL'));
+  const port = await new Promise((ok, no) => {
+    let log = '';
+    chrome.stderr.on('data', d => { log += d; const m = log.match(/ws:\/\/[^:]+:(\d+)/); if (m) ok(m[1]); });
+    chrome.on('error', e => no(new Stop(`Chrome 打不开：${e.message}`)));
+    chrome.on('exit', c => no(new Stop(`Chrome 退出了（${c}）：${log.slice(-300)}`)));
+    setTimeout(() => no(new Stop('Chrome 20 秒没启动')), 20000).unref();
+  });
+  let target;
+  for (let i = 0; !target && i < 100; i++) {
+    target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
+    if (!target) await new Promise(r => setTimeout(r, 50));
+  }
+  if (!target) throw new Stop('Chrome 没有打开页面');
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = () => no(new Stop('连不上 Chrome')); });
+  cleanups.push(() => ws.close());
+
+  let id = 0;
+  const waiting = new Map(), on = {}, errors = [], urls = new Map();
+  ws.onmessage = m => {
+    const d = JSON.parse(m.data);
+    if (d.id) { const w = waiting.get(d.id); waiting.delete(d.id); d.error ? w.no(new Stop(`Chrome：${d.error.message}`)) : w.ok(d.result); }
+    else on[d.method]?.(d.params);
+  };
+  const call = (method, params = {}) => new Promise((ok, no) => {
+    const t = setTimeout(() => no(new Stop(`Chrome 60 秒没有回应（${method}）`)), 60000);
+    waiting.set(++id, {ok: r => { clearTimeout(t); ok(r); }, no: e => { clearTimeout(t); no(e); }});
+    ws.send(JSON.stringify({id, method, params}));
+  });
+  const why = x => (x.exception?.description || x.text).split('\n')[0];
+  const run = async expression => {
+    const r = await call('Runtime.evaluate', {expression, returnByValue: true, awaitPromise: true});
+    if (r.exceptionDetails) throw new Stop(`网页报错：${why(r.exceptionDetails)}`);
+    return r.result.value;
+  };
+  on['Runtime.exceptionThrown'] = p => errors.push(`网页报错：${why(p.exceptionDetails)}`);
+  on['Network.requestWillBeSent'] = p => urls.set(p.requestId, p.request.url);
+  on['Network.loadingFailed'] = p => errors.push(`没加载到：${readable(urls.get(p.requestId) || '')}（${p.errorText}）`);
+  for (const domain of ['Page', 'Runtime', 'Network', 'DOM', 'CSS']) await call(`${domain}.enable`);
+  const face = `@font-face{font-family:"Noto Sans SC";font-weight:100 900;src:url(${JSON.stringify(pathToFileURL(fontFile).href)})}`;
+  await call('Page.addScriptToEvaluateOnNewDocument', {source: `new MutationObserver((_, o) => {
+    if (!document.documentElement) return; o.disconnect();
+    const s = document.createElement('style'); s.textContent = ${JSON.stringify(face)}; document.documentElement.append(s);
+  }).observe(document, {childList: true});`});
+  const zoom = scale => call('Emulation.setDeviceMetricsOverride', {width: W, height: H, deviceScaleFactor: scale, mobile: false});
+  await zoom(2);
+  const loaded = new Promise(r => { on['Page.loadEventFired'] = r; });
+  await call('Page.navigate', {url: pathToFileURL(path.resolve(file)).href});
+  await Promise.race([loaded, new Promise((_, no) => setTimeout(() => no(new Stop('网页 60 秒没加载完')), 60000).unref())]);
+  const settle = () => run('document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(1)))))');
+  const check = () => { if (errors.length) throw new Stop([...new Set(errors)].join('\n')); };
+  const shot = async (x, y, width, height) => {
+    await run(`scrollTo(${x}, ${y})`);
+    return Buffer.from((await call('Page.captureScreenshot', {format: 'png', captureBeyondViewport: width > W || height > H,
+      clip: {x, y, width, height, scale: 1}})).data, 'base64');
+  };
+  return {call, run, zoom, settle, check, shot};
+}
+
+// 在网页里跑：量每一页，找出超出页面或被框截断的字
+const measure = () => [...document.querySelectorAll('.p')].map(p => {
+  const box = p.getBoundingClientRect(), cut = [];
+  const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    const el = n.parentElement;
+    if (!n.data.trim() || el.closest('style,script') || !el.checkVisibility({visibilityProperty: true, opacityProperty: true})) continue;
+    const clips = [box];
+    for (let e = el; e && e !== p; e = e.parentElement)
+      if (!(e instanceof SVGElement) && getComputedStyle(e).overflow !== 'visible') clips.push(e.getBoundingClientRect());
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    // 行框比字高：上下各让出两成，紧行距才不会误报
+    if ([...range.getClientRects()].some(r => clips.some(c => r.left < c.left - 1 || r.right > c.right + 1
+      || r.top + r.height * .2 < c.top - 1 || r.bottom - r.height * .2 > c.bottom + 1))) cut.push(n.data.trim());
+  }
+  return {id: p.id, x: box.left + scrollX, y: box.top + scrollY, w: box.width, h: box.height, seconds: +p.dataset.seconds || 0,
+    iframes: p.querySelectorAll('iframe').length, text: p.innerText.trim(), cut};
+});
+
+async function fontsOf(page, id) {
+  const {root} = await page.call('DOM.getDocument', {depth: 0});
+  const {nodeIds} = await page.call('DOM.querySelectorAll', {nodeId: root.nodeId, selector: `[id=${JSON.stringify(id)}], [id=${JSON.stringify(id)}] *`});
+  const used = await Promise.all(nodeIds.map(nodeId => page.call('CSS.getPlatformFontsForNode', {nodeId})));
+  return [...new Set(used.flatMap(u => u.fonts.map(f => f.familyName)))].sort();
+}
+
+async function record(page, p, file) {
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
+    '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+    '-c:v', 'libx264', '-crf', '14', '-movflags', '+faststart', file], {stdio: ['pipe', 'ignore', 'pipe']});
+  cleanups.push(() => ff.kill('SIGKILL'));
+  let log = '';
+  ff.stderr.on('data', d => { log += d; });
+  ff.stdin.on('error', () => {});
+  const done = new Promise((ok, no) => {
+    ff.on('error', e => no(new Stop(e.code === 'ENOENT' ? '录视频要 ffmpeg，没有找到' : e.message)));
+    ff.on('close', c => c ? no(new Stop(`ffmpeg 没成：${log.slice(-300)}`)) : ok());
+  });
+  done.catch(() => {});
+  await page.zoom(1);
+  const last = Math.round(p.seconds * FPS);
+  for (let i = 0; i <= last; i++) {
+    await page.run(`Promise.resolve(draw(${i / last * p.seconds}, ${JSON.stringify(p.id)})).then(() => 1)`);
+    if (!ff.stdin.write(await page.shot(p.x, p.y, W, H))) await Promise.race([new Promise(r => ff.stdin.once('drain', r)), done]);
+  }
+  ff.stdin.end();
+  await done;
+  await page.zoom(2);
+}
+
+async function pictures(file, out, video) {
+  if (!fs.existsSync(file)) throw new Stop(`没有这个网页：${file}`);
+  const page = await openPage(file);
+  await page.settle();
+  page.check();
+  await page.run(`Promise.all([...document.querySelectorAll('.p[data-seconds]')].map(p => draw(+p.dataset.seconds, p.id))).then(() => 1)`);
+  await page.settle();
+  const pages = await page.run(`(${measure})()`);
+  if (!pages.length) throw new Stop('网页里没有 class="p" 的元素');
+  const ids = pages.map(p => p.id);
+  for (const p of pages) {
+    if (!p.id || /[\/\0]/.test(p.id)) throw new Stop(`每个 .p 都要有能当文件名的 id，这个不行：${JSON.stringify(p.id)}`);
+    if (ids.indexOf(p.id) !== ids.lastIndexOf(p.id)) throw new Stop(`id 重复：${p.id}`);
+    if (Math.abs(p.w - W) > 1 || Math.abs(p.h - H) > 1) throw new Stop(`${p.id} 是 ${Math.round(p.w)}×${Math.round(p.h)}，要 1080×1440`);
+  }
+  if (video && !pages.some(p => p.seconds)) throw new Stop('--video 要有带 data-seconds 的页');
+  const tmp = tempDir(), rows = [];
+  for (const p of pages) {
+    const row = {id: p.id, file: path.join(out, `${p.id}.png`), text: p.text, cut: p.cut, fonts: await fontsOf(page, p.id)};
+    if (p.iframes) row.iframes = p.iframes;
+    fs.writeFileSync(path.join(tmp, `${p.id}.png`), await page.shot(p.x, p.y, W, H));
+    if (video && p.seconds) { await record(page, p, path.join(tmp, `${p.id}.mp4`)); row.video = path.join(out, `${p.id}.mp4`); }
+    rows.push(row);
+  }
+  page.check();
+  fs.mkdirSync(out, {recursive: true});
+  const made = rows.flatMap(r => [r.file, r.video]).filter(Boolean);
+  for (const f of made) if (fs.existsSync(f) && fs.statSync(f).isDirectory()) throw new Stop(`这个位置是个文件夹，写不了图：${f}`);
+  // 先全部写到旁边再改名：中途失败，原来那套图还是完整的
+  const parts = made.map(f => [path.join(out, `.${path.basename(f)}.${process.pid}`), f]);
+  cleanups.push(() => parts.forEach(([part]) => fs.rmSync(part, {force: true})));
+  for (const [part, f] of parts) fs.copyFileSync(path.join(tmp, path.basename(f)), part);
+  for (const [part, f] of parts) fs.renameSync(part, f);
+  // 只删 shoot 自己录的那种（页上写了 data-seconds）：图改了，旧视频再配上去就是错的
+  for (const p of pages) if (p.seconds && !video && fs.existsSync(path.join(out, `${p.id}.mp4`))) {
+    fs.rmSync(path.join(out, `${p.id}.mp4`));
+    console.error(`${p.id}.mp4 是改图之前录的，已删；要动图就带 --video 再出一次`);
+  }
+  const others = fs.readdirSync(out).filter(f => /\.(png|jpe?g|heic|mp4|mov)$/i.test(f) && !f.startsWith('.') && !made.some(m => path.basename(m) === f));
+  // to-photos 看到同名视频就会合成实况：不是这次录的，配上去画面可能对不上
+  const stale = others.filter(f => /\.(mp4|mov)$/i.test(f) && rows.some(r => r.id === path.parse(f).name));
+  if (stale.length) console.error(`这些视频不是这次录的，导入时却会配上新图，先挪走：${stale.join('、')}`);
+  if (others.length) console.error(`目录里还有不是这次出的：${others.join('、')}`);
+  for (const r of rows) console.log(JSON.stringify(r));
+}
+
+async function preview(files, {title, body, output}) {
+  for (const f of [...files, body].filter(Boolean)) if (!fs.existsSync(f)) throw new Stop(`没有这个文件：${f}`);
+  const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const img = f => `<img src="${esc(pathToFileURL(path.resolve(f)).href)}">`;
+  const name = f => path.parse(f).name.replace(/^\d+-/, '');
+  const card = (f, t) => `<div class="card">${img(f)}<p>${esc(t)}</p></div>`;
+  const blank = '<div class="card blank"><i></i><p></p></div>';
+  const phone = (inner, note) => `<figure><div class="phone">${inner}</div><figcaption>${esc(note)}</figcaption></figure>`;
+  const whole = title || body;
+  const phones = [phone(`<div class="feed">${whole ? card(files[0], title || name(files[0])) + blank.repeat(3) : files.map(f => card(f, path.parse(f).name)).join('')}</div>`, '列表里')];
+  if (whole) {
+    files.forEach((f, i) => phones.push(phone(`<div class="full">${img(f)}</div>`, `${i + 1}/${files.length} ${name(f)}`)));
+    phones.push(phone(`<div class="words"><h1>${esc(title || '')}</h1><div>${esc(body ? fs.readFileSync(body, 'utf8').trim() : '')}</div></div>`, '标题和正文'));
+  }
+  const html = path.join(tempDir(), 'preview.html');
+  fs.writeFileSync(html, `<!doctype html><meta charset="utf-8"><style>
+    body{margin:0;font-family:"Noto Sans SC";color:#222}
+    #v{display:grid;grid-template-columns:repeat(${Math.min(4, phones.length)},390px);gap:32px;padding:32px;background:#d9d9dc;width:max-content}
+    figure{margin:0} figcaption{margin-top:10px;font-size:14px;color:#555;text-align:center}
+    .phone{width:390px;min-height:520px;background:#f5f5f5;border-radius:18px;overflow:hidden} img{display:block;width:100%}
+    .feed{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;align-items:start}
+    .card{background:#fff;border-radius:6px;overflow:hidden} .card img,.card i{display:block;aspect-ratio:3/4;object-fit:cover}
+    .card p{margin:8px;font-size:14px;line-height:20px;max-height:40px;overflow:hidden} .blank i{background:#e6e6e6} .blank p{height:20px}
+    .words{background:#fff;min-height:520px;padding:16px;font-size:16px;line-height:26px;white-space:pre-wrap;box-sizing:border-box} h1{font-size:18px;margin:0 0 10px}
+  </style><div id="v">${phones.join('')}</div>`);
+  const page = await openPage(html);
+  await page.settle();
+  page.check();
+  const [w, h] = await page.run('(() => { const b = document.getElementById("v").getBoundingClientRect(); return [b.width, b.height]; })()');
+  const png = await page.shot(0, 0, w, h);
+  fs.mkdirSync(path.dirname(path.resolve(output)), {recursive: true});
+  fs.writeFileSync(output, png);
+  console.log(JSON.stringify({file: output}));
+}
+
+(async () => {
+  const usage = fs.readFileSync(__filename, 'utf8').match(/\/\* ([\s\S]*?) \*\//)[1];
+  let opt;
+  try {
+    opt = parseArgs({allowPositionals: true, options: {output: {type: 'string', short: 'o'}, video: {type: 'boolean'}, preview: {type: 'boolean'},
+      title: {type: 'string'}, body: {type: 'string'}, help: {type: 'boolean', short: 'h'}}});
+  } catch (e) { throw new Stop(`${e.message}\n看用法：shoot --help`); }
+  const {values: v, positionals: files} = opt;
+  if (v.help) return console.log(usage);
+  if (!files.length || !v.output || (!v.preview && files.length > 1) || (v.preview ? v.video : v.title || v.body)) throw new Stop('参数不对，看用法：shoot --help');
+  await (v.preview ? preview(files, v) : pictures(files[0], v.output, v.video));
+})().then(() => { cleanup(); process.exit(0); }, e => { cleanup(); console.error(e instanceof Stop ? e.message : e.stack); process.exit(1); });

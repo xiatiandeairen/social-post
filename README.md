@@ -2,7 +2,7 @@
 
 # social-post
 
-**Agent skills that draft X and Reddit posts, and make YouTube videos, for you to publish yourself.**
+**Agent skills that draft X and Reddit posts, and make YouTube videos and Xiaohongshu picture posts, for you to publish yourself.**
 
 Drafts built on your own opinions, voice and post history, ready to copy and paste.<br>
 Nothing here posts, likes, votes or replies for you.
@@ -71,6 +71,8 @@ The skill instructions are written in Chinese. Reddit drafts are written in the 
 | `social-x-write` | Writes what you want to say: an experience, an opinion, a thread, or a post built like one you admire |
 | `social-reddit` | Drafts Reddit posts and replies for a given account following each subreddit's rules (2 versions, each with title, suggested flair and a rule check), picks other people's threads worth answering, and tracks how far a new account is from a subreddit's karma or age threshold |
 | `social-youtube` | Makes an English YouTube video from topic to upload-ready file: finds a topic that can really be filmed, records real runs, writes the script in Chinese for your approval, says it in your cloned voice or a stock AI voice, cuts it, and has an agent that took no part review it. You normally stop 3 times: topic, script, film |
+| `social-xiaohongshu` | The hub for Xiaohongshu (RedNote): sets up your profile on first use, remembers your preferences, tells where each post stands and which ones wait for you, logs the numbers afterwards |
+| `social-xiaohongshu-post` | Makes a Xiaohongshu picture post, in Chinese, from topic to ready to publish: 3 topics, 3 versions of the text, the pictures (one can be a Live Photo), a new album in Photos, and steps to follow on your phone. An agent that took no part scores the text and the finished post. You normally stop 3 times: topic, text, whole post |
 
 All of them are invoked by name only; the agent never starts them on its own.
 
@@ -80,12 +82,12 @@ All of them are invoked by name only; the agent never starts them on its own.
 git clone https://github.com/xiatiandeairen/social-post.git
 cd social-post
 mkdir -p ~/.claude/skills
-for s in social-x social-x-trend social-x-reply social-x-promote social-x-write social-reddit social-youtube; do
+for s in social-x social-x-trend social-x-reply social-x-promote social-x-write social-reddit social-youtube social-xiaohongshu social-xiaohongshu-post; do
   ln -s "$PWD/$s" ~/.claude/skills/$s      # Codex: ~/.codex/skills/
 done
 ```
 
-Then in a session type `/social-x`, `/social-reddit` or `/social-youtube` and say which account it is for and what you want. On first use the skill creates your data folder (see [Your data](#your-data)) and asks for what it does not know yet.
+Then in a session type `/social-x`, `/social-reddit`, `/social-youtube` or `/social-xiaohongshu` and say which account it is for and what you want. On first use the skill creates your data folder (see [Your data](#your-data)) and asks for what it does not know yet.
 
 ## Install
 
@@ -96,11 +98,12 @@ Then in a session type `/social-x`, `/social-reddit` or `/social-youtube` and sa
 - For the `social-x` skills: finding new posts needs a logged-in `twitter` command-line reader (`feed`, `list`, `user`, `user-posts`, `tweet`). Metrics and replies of single public posts come from `api.fxtwitter.com`, a third-party service that needs no login. Put the people you follow for this in an X List and each run reads your account once instead of once per person.
 - For the videos of the `social-x` skills, the agent uses whatever tools your machine has.
 - For `social-youtube`: a Mac with Apple silicon, [`uv`](https://docs.astral.sh/uv/), `node` 22 or later, `ffmpeg` and Google Chrome. The first run downloads several GB of speech packages and models, and xterm.js at a pinned version.
+- For `social-xiaohongshu-post`: a Mac, Google Chrome and `node` 22 or later; `ffmpeg` for moving pictures, and the Xcode command line tools (`swift`) to put pictures into Photos. The first run downloads the Noto Sans SC font, about 15 MB. Looking up similar posts needs a Xiaohongshu reader (for example `agent-reach`) logged in to a spare account of yours; without one it still works, and says its topics have no evidence.
 - For `social-reddit`: any Reddit reader the agent has (for example `agent-reach` or a browser tool). Reddit often blocks automated reads; the skill then asks you to paste the content instead of retrying.
 
 ### Link the skills
 
-Link each skill directory into your agent's skills folder, as in [Quick start](#quick-start). The five X skills share `social-x/common.md` and the scripts next to it. Keep the links pointing into this checkout: the skills resolve the link to find the shared files next to them.
+Link each skill directory into your agent's skills folder, as in [Quick start](#quick-start). The five X skills share `social-x/common.md` and the scripts next to it; install the two Xiaohongshu skills together. Keep the links pointing into this checkout: the skills resolve the link to find the shared files next to them.
 
 ## Usage
 
@@ -120,6 +123,9 @@ What you say, and what the skill does:
 | `/social-youtube` | Starts a new video with 2 to 3 topics, each with a real picture already shot. Stops for you at the topic, the script and the film |
 | `/social-youtube` "continue" | Where each unfinished video stands and what is missing, read from its draft and files; then goes on with the latest one |
 | `/social-youtube` "Is this one any good?" (with a video file) | Whether a viewer would finish it and where they would leave, what is not believable, the 3 things to change first |
+| `/social-xiaohongshu` (nothing else) | Where each unfinished post stands and which ones wait for you; asks a few questions to set up on first use |
+| `/social-xiaohongshu` "Make a post about ..." | Pick 1 of 3 topics, then 1 of 3 texts; it makes the pictures, shows you the whole post, and gives the steps to publish it |
+| `/social-xiaohongshu` (with a screenshot of the stats) | Logs the numbers, says what worked and what did not, and the one thing to change next time |
 | "Anything I can answer in r/... lately?" | Picks about 3 recent threads you can answer from experience, each with a link, why it fits you and a reply draft |
 
 ### Helper scripts
@@ -128,7 +134,7 @@ The skills call these; you can run them too. They report facts and leave the dec
 
 ```bash
 python3 tools/data.py dir                         # print the data directory
-python3 tools/data.py save -m "chore: log v2"     # commit changes in it to its local git repo
+python3 tools/data.py save -m "chore: log v2"     # commit changes in it to its local git repo; --only x commits one platform
 python3 tools/recent_work.py local --root DIR     # recent commits and tags of git repos under DIR, with visibility and pushed
 python3 tools/recent_work.py remote               # recent commits and releases of your GitHub repos
 python3 social-x/scripts/xlen.py FILE             # count a post the way X does
@@ -138,6 +144,8 @@ social-youtube/scripts/record.py OUT.json --type "CMD"   # record a real termina
 social-youtube/scripts/say.py VIDEO               # say a video's lines in its voice, and listen back to each
 social-youtube/scripts/cut.py VIDEO               # draw the pictures to the voice and make the video
 social-youtube/scripts/watch.py FILE OUTDIR       # a video as pictures and words, with empty, still and silent parts
+social-xiaohongshu-post/scripts/shoot PAGE.html -o DIR     # a web page as Xiaohongshu pictures; reports cut-off text and the fonts used
+social-xiaohongshu-post/scripts/to-photos ALBUM IMAGE...   # remove the location, then add to a new album in Photos
 ```
 
 `xlen.py` counts a link as 23 and CJK or full-width characters as 2:
@@ -156,6 +164,7 @@ Exit codes:
 | `xlen.py` | 0 | Always (it only counts) |
 | `xread.py` | 0 / 1 / 2 | At least one source was read (`read` counts each source, `failed` lists the rest) / none was / wrong usage |
 | `record.py`, `say.py`, `cut.py`, `watch.py` | 0 / 1 / 2 | Done / not done, and the earlier file stays / wrong usage |
+| `shoot`, `to-photos` | 0 / 1 | Done / not done, with the reason on stderr |
 
 ## Your data
 
@@ -179,9 +188,12 @@ youtube/
   about.md  topics.md  posts.jsonl   # your experiences and opinions, topic ideas, published videos
   voices/                            # your reference recordings (stay out of git)
   <number-name>/                     # one video: draft, lines, terminal takes, pictures, review, film (sound and film stay out of git)
+xiaohongshu/
+  ideas.md  checks.md  posts.jsonl   # topic ideas and your true stories, what you sent back before, published posts and numbers
+  posts/<date-name>/                 # one post: topic, text and scores, the web page in source/, the pictures in images/
 ```
 
-`social-youtube` keeps your preferences and voice settings in `$XDG_CONFIG_HOME/social-post/youtube/` (default `~/.config`), and files it can make again in `$XDG_CACHE_HOME/social-post/youtube/` (default `~/.cache`).
+The YouTube and Xiaohongshu skills keep your preferences in `$XDG_CONFIG_HOME/social-post/<platform>/` (default `~/.config`), and files they can make again in `$XDG_CACHE_HOME/social-post/<platform>/` (default `~/.cache`).
 
 The folder is a local git repo: the skills commit to it after each write and create it on the first save. They never push it; whether and where you back it up is up to you.
 
@@ -191,6 +203,7 @@ The folder is a local git repo: the skills commit to it after each write and cre
 - `recent_work.py`: read-only `git` commands in the folders you name (`log`, `rev-list`, `remote get-url`, `for-each-ref`), and read-only `gh` calls (`repo view`, `repo list`, `api`) to label each repo public, private or other.
 - `data.py`: `git init`, `add` and `commit` inside your data folder only.
 - `social-youtube`: the programs you ask it to record; `ffmpeg`; Google Chrome without a window, to draw the pictures; speech models that run on your Mac. Downloads packages from PyPI and GitHub, models from Hugging Face, and xterm.js from npm. Your voice is not uploaded.
+- `social-xiaohongshu-post`: Google Chrome without a window, to draw the pictures; `ffmpeg`; AppleScript, to make a new album in Photos and import the pictures into it, leaving existing albums alone. Downloads the font from GitHub.
 - No telemetry. Drafts and records stay on your machine; text leaves it only when you post it yourself.
 
 ## Contributing

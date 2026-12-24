@@ -1,0 +1,5 @@
+interface:
+  display_name: "Social 小红书"
+  short_description: "小红书总台：做一篇、接着做、看数据、帮忙看一篇"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,168 @@
+#!/usr/bin/env -S swift -suppress-warnings
+/* 把成品图放进"照片"的一个新相簿，隔空投送或同步到手机就能发。
+
+用法: to-photos <相簿名> <图…>
+
+  图旁边有同名的 .mp4 或 .mov，就合成一张实况图；合成用临时文件，原图不动。
+  相簿按文件名排，不按给的顺序排：文件名用发布顺序开头，如 1-封面.png；十张以上写成 01-。
+  照片里的拍摄位置和地名会去掉，去不掉就不导入。实况的视频不带声音。
+  "照片"的设置里"将项目拷贝到照片图库"要开着（默认开），关了图会丢。
+  同名相簿已存在就停下，不往里混：换个名字，例如末尾加"第2版"。脚本删不了照片，旧相簿由用户自己删。
+
+输出一行 JSON: album、items（相簿里实际有的文件名）、live（合成了实况的）、location_removed（去掉了位置的）
+退出码: 0 都进了相簿；1 没成，原因在 stderr；相簿已经建了的会说明，那个相簿可能不全，要用户删掉。
+环境变量 OSASCRIPT 换掉控制"照片"的程序，测试用。 */
+import AVFoundation
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+struct Stop: Error { let why: String }
+let fm = FileManager.default
+var args = Array(CommandLine.arguments.dropFirst())
+if args.contains("--help") || args.contains("-h") {
+    let me = (try? String(contentsOfFile: #filePath, encoding: .utf8)) ?? ""
+    print(me.components(separatedBy: "/* ").dropFirst().first?.components(separatedBy: " */").first ?? "")
+    exit(0)
+}
+
+/// 静态图和视频写上同一个编号，"照片"才认成一张实况图。
+func makeLive(image: URL, video: URL, into dir: URL) async throws -> [URL] {
+    let id = UUID().uuidString, name = image.deletingPathExtension().lastPathComponent
+    let jpg = dir.appendingPathComponent(name + ".JPG"), mov = dir.appendingPathComponent(name + ".MOV")
+    guard let src = CGImageSourceCreateWithURL(image as CFURL, nil),
+          let dst = CGImageDestinationCreateWithURL(jpg as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else { throw Stop(why: "读不了这张图：\(image.path)") }
+    CGImageDestinationAddImageFromSource(dst, src, 0, [kCGImagePropertyMakerAppleDictionary: ["17": id], kCGImagePropertyGPSDictionary: kCFNull!, kCGImagePropertyIPTCDictionary: kCFNull!,
+                                                      kCGImageDestinationLossyCompressionQuality: 0.95] as CFDictionary)
+    guard CGImageDestinationFinalize(dst) else { throw Stop(why: "写不出实况的静态图：\(name)") }
+    guard try !hasPlace(jpg) else { throw Stop(why: "去不掉拍摄位置，没有导入：\(image.path)") }
+
+    let asset = AVURLAsset(url: video)
+    guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Stop(why: "里面没有画面：\(video.path)") }
+    let format = try await track.load(.formatDescriptions).first, length = try await asset.load(.duration)
+    let reader = try AVAssetReader(asset: asset), output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+    reader.add(output)
+    let writer = try AVAssetWriter(outputURL: mov, fileType: .mov)
+    let frames = AVAssetWriterInput(mediaType: .video, outputSettings: nil, sourceFormatHint: format)
+    frames.transform = try await track.load(.preferredTransform)
+    writer.add(frames)
+    func item(_ key: String, _ value: NSCopying & NSObjectProtocol, _ type: String) -> AVMutableMetadataItem {
+        let m = AVMutableMetadataItem()
+        m.keySpace = AVMetadataKeySpace(rawValue: "mdta"); m.key = key as NSString; m.value = value; m.dataType = type
+        return m
+    }
+    writer.metadata = [item("com.apple.quicktime.content.identifier", id as NSString, "com.apple.metadata.datatype.UTF-8")]
+    var desc: CMFormatDescription?
+    let spec = [kCMMetadataFormatDescriptionMetadataSpecificationKey_Identifier as String: "mdta/com.apple.quicktime.still-image-time",
+                kCMMetadataFormatDescriptionMetadataSpecificationKey_DataType as String: "com.apple.metadata.datatype.int8"]
+    CMMetadataFormatDescriptionCreateWithMetadataSpecifications(allocator: nil, metadataType: kCMMetadataFormatType_Boxed,
+                                                               metadataSpecifications: [spec] as CFArray, formatDescriptionOut: &desc)
+    let still = AVAssetWriterInput(mediaType: .metadata, outputSettings: nil, sourceFormatHint: desc)
+    let marker = AVAssetWriterInputMetadataAdaptor(assetWriterInput: still)
+    writer.add(still)
+    guard reader.startReading(), writer.startWriting() else { throw Stop(why: "合成不了实况：\(video.path)") }
+    writer.startSession(atSourceTime: .zero)
+    // 静态图是最后一刻的样子，标在倒数第二帧
+    let at = CMTimeMaximum(.zero, CMTimeSubtract(length, CMTime(value: 2, timescale: 30)))
+    marker.append(AVTimedMetadataGroup(items: [item("com.apple.quicktime.still-image-time", 0 as NSNumber, "com.apple.metadata.datatype.int8")],
+                                       timeRange: CMTimeRange(start: at, duration: CMTime(value: 1, timescale: 30))))
+    still.markAsFinished()
+    while let sample = output.copyNextSampleBuffer() {
+        while !frames.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 2_000_000) }
+        guard frames.append(sample) else { break }
+    }
+    frames.markAsFinished()
+    await writer.finishWriting()
+    guard writer.status == .completed, reader.status == .completed else { throw Stop(why: "合成实况没写完：\(name)") }
+    return [jpg, mov]
+}
+
+/// 图里有没有拍摄位置或地名：坐标在 GPS 里，城市名可能在 IPTC 或 XMP 里。
+func hasPlace(_ image: URL) throws -> Bool {
+    guard let src = CGImageSourceCreateWithURL(image as CFURL, nil),
+          let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] else { throw Stop(why: "读不了这张图：\(image.path)") }
+    if props[kCGImagePropertyGPSDictionary] != nil { return true }
+    let words = ["City", "State", "Country", "CountryCode", "Location", "LocationShown", "LocationCreated"]
+    let tags = CGImageSourceCopyMetadataAtIndex(src, 0, nil).flatMap { CGImageMetadataCopyTags($0) as? [CGImageMetadataTag] } ?? []
+    return tags.contains { tag in (CGImageMetadataTagCopyName(tag) as String?).map { name in words.contains(name) || name.hasPrefix("GPS") } ?? false }
+}
+
+/// 图里有拍摄位置就返回一份去掉的，没有就返回 nil。写完重新读一遍，还在就不导入。
+func withoutLocation(_ image: URL, into dir: URL) throws -> URL? {
+    guard try hasPlace(image) else { return nil }
+    let out = dir.appendingPathComponent(image.lastPathComponent)
+    guard let src = CGImageSourceCreateWithURL(image as CFURL, nil), let type = CGImageSourceGetType(src),
+          let dst = CGImageDestinationCreateWithURL(out as CFURL, type, 1, nil) else { throw Stop(why: "去不掉拍摄位置，没有导入：\(image.path)") }
+    CGImageDestinationAddImageFromSource(dst, src, 0, [kCGImagePropertyGPSDictionary: kCFNull!, kCGImagePropertyIPTCDictionary: kCFNull!,
+                                                      kCGImageDestinationLossyCompressionQuality: 0.95] as CFDictionary)
+    guard CGImageDestinationFinalize(dst), try !hasPlace(out) else { throw Stop(why: "去不掉拍摄位置，没有导入：\(image.path)") }
+    return out
+}
+
+func photos(_ script: String, _ argv: [String]) throws -> String {
+    let p = Process(), out = Pipe(), err = Pipe()
+    p.executableURL = URL(fileURLWithPath: ProcessInfo.processInfo.environment["OSASCRIPT"] ?? "/usr/bin/osascript")
+    p.arguments = ["-e", script] + argv
+    p.standardOutput = out; p.standardError = err
+    try p.run()
+    let text = out.fileHandleForReading.readDataToEndOfFile(), log = err.fileHandleForReading.readDataToEndOfFile()
+    p.waitUntilExit()
+    guard p.terminationStatus == 0 else {
+        let why = String(decoding: log, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        throw Stop(why: why.contains("-1743") ? "没有权限控制\"照片\"：系统设置 → 隐私与安全性 → 自动化，给当前终端打开\"照片\"" : "\"照片\"没成：\(why)")
+    }
+    return String(decoding: text, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
+let exists = "on run a\ntell application \"Photos\" to return (exists album (item 1 of a)) as text\nend run"
+let add = """
+on run a
+  set fs to {}
+  repeat with i from 2 to count a
+    set end of fs to POSIX file (item i of a)
+  end repeat
+  with timeout of 300 seconds
+    tell application "Photos"
+      set target to make new album named (item 1 of a)
+      import fs into target skip check duplicates true
+      set names to filename of every media item of target
+    end tell
+  end timeout
+  set AppleScript's text item delimiters to linefeed
+  return names as text
+end run
+"""
+
+func run() async throws {
+    guard args.count >= 2 else { throw Stop(why: "参数不对，看用法：to-photos --help") }
+    let album = args.removeFirst(), images = args.map { URL(fileURLWithPath: $0) }
+    for i in images where !fm.fileExists(atPath: i.path) { throw Stop(why: "没有这张图：\(i.path)") }
+    let names = images.map { $0.deletingPathExtension().lastPathComponent }
+    guard Set(names).count == names.count else { throw Stop(why: "有同名的图，进了相簿分不清") }
+    guard try photos(exists, [album]) == "false" else { throw Stop(why: "相簿\"\(album)\"已经有了，没有导入。换个名字，例如\"\(album)-第2版\"") }
+    let tmp = fm.temporaryDirectory.appendingPathComponent("to-photos-" + UUID().uuidString)
+    try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: tmp) }
+    var files: [URL] = [], live: [String] = [], cleaned: [String] = []
+    for image in images {
+        let base = image.deletingPathExtension()
+        if let video = ["mp4", "mov", "MP4", "MOV"].map({ base.appendingPathExtension($0) }).first(where: { fm.fileExists(atPath: $0.path) }) {
+            if try hasPlace(image) { cleaned.append(image.lastPathComponent) }
+            files += try await makeLive(image: image, video: video, into: tmp)
+            live.append(base.lastPathComponent)
+        } else if let clean = try withoutLocation(image, into: tmp) {
+            files.append(clean); cleaned.append(image.lastPathComponent)
+        } else { files.append(image) }
+    }
+    let half = "。相簿\"\(album)\"可能已经建了，里面可能不全：在\"照片\"里删掉它，再换个名字重导"
+    let answer: String
+    do { answer = try photos(add, [album] + files.map(\.path)) } catch let e as Stop { throw Stop(why: e.why + half) }
+    let items = answer.split(separator: "\n").map(String.init).sorted()
+    let json = try JSONSerialization.data(withJSONObject: ["album": album, "items": items, "live": live, "location_removed": cleaned], options: [.sortedKeys, .withoutEscapingSlashes])
+    print(String(decoding: json, as: UTF8.self))
+    guard items.count == images.count else { throw Stop(why: "给了 \(images.count) 张，相簿里是 \(items.count) 张" + half) }
+}
+
+do { try await run() } catch let e as Stop { FileHandle.standardError.write(Data((e.why + "\n").utf8)); exit(1) } catch {
+    FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8)); exit(1)
+}

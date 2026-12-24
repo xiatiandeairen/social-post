@@ -3,9 +3,10 @@
 
   data.py dir                print the data directory
   data.py save -m MESSAGE    commit every change in it to its local git repo, creating the repo if there is none
+      --only FOLDER          commit only that platform's folder, so work another session has not finished stays out
 
 The data directory is $SOCIAL_POST_DATA, else $XDG_DATA_HOME/social-post (default ~/.local/share/social-post).
-It is kept out of this public repo. Layout: one folder per platform (x/, reddit/, youtube/); each skill reads its own (see its SKILL.md).
+It is kept out of this public repo. Layout: one folder per platform (x/, reddit/, youtube/, xiaohongshu/); each skill reads its own (see its SKILL.md).
 save prints one JSON line: {"data", "committed"}; committed is false when there is nothing left to commit.
 When another save is running it waits for it, up to 10 seconds. Sound and film files in youtube/ are never committed.
 Exit codes: 0 ok, 1 the changes are not saved (the error is printed).
@@ -19,7 +20,8 @@ import time
 from pathlib import Path
 
 WAIT_S = 10
-BUSY = (".lock", "cannot lock", "nothing to commit", "not a git repository")  # another save is between two of its steps
+# Another save is between two of its steps. git has three ways to say our files are already committed.
+BUSY = (".lock", "cannot lock", "nothing to commit", "nothing added to commit", "no changes added to commit", "not a git repository")
 NOT_IN_GIT = ("youtube/voices/", "youtube/**/voice/", *(f"youtube/**/*.{x}" for x in ("mp4", "mov", "mkv", "webm", "wav", "mp3", "m4a", "aiff", "flac")))
 
 
@@ -34,13 +36,14 @@ def git(d: Path, *args: str) -> subprocess.CompletedProcess:
                           env=os.environ | {"LANGUAGE": "en"})  # BUSY is matched in English
 
 
-def commit(d: Path, message: str) -> tuple[bool, str]:
-    """Commit every change: (made a commit, error)."""
-    if (r := git(d, "add", "-A")).returncode:
+def commit(d: Path, message: str, only: str | None = None) -> tuple[bool, str]:
+    """Commit every change, or only those in one folder: (made a commit, error)."""
+    where = ("--", only) if only else ()
+    if (r := git(d, "add", "-A", *where)).returncode:
         return False, r.stderr.strip()
-    if (r := git(d, "diff", "--cached", "--quiet")).returncode != 1:
+    if (r := git(d, "diff", "--cached", "--quiet", *where)).returncode != 1:
         return False, r.stderr.strip()
-    r = git(d, "commit", "-q", "-m", message)
+    r = git(d, "commit", "-q", "-m", message, *where)
     return r.returncode == 0, "" if r.returncode == 0 else r.stderr.strip() or r.stdout.strip() or "git commit failed"
 
 
@@ -52,16 +55,19 @@ def leave_out(d: Path) -> None:
         f.write_text("\n".join(have + missing) + "\n")
 
 
-def save(d: Path, message: str) -> dict:
+def save(d: Path, message: str, only: str | None = None) -> dict:
+    # Compared with the names on disk: macOS would accept Xiaohongshu/ for xiaohongshu/, git would then find nothing to save.
+    if only is not None and only not in [p.name for p in d.glob("*") if p.is_dir()]:
+        raise RuntimeError(f"not saved: --only takes the name of one folder in {d}, got {only!r}")
     if not (d / ".git").exists():
         d.mkdir(parents=True, exist_ok=True)
         git(d, "init", "-q")
     leave_out(d)
     end = time.monotonic() + WAIT_S
-    committed, error = commit(d, message)
+    committed, error = commit(d, message, only)
     while error and any(x in error for x in BUSY) and time.monotonic() < end:
         time.sleep(0.2)
-        committed, error = commit(d, message)
+        committed, error = commit(d, message, only)
     if error:
         raise RuntimeError(f"not saved: {error}")
     return {"data": str(d), "committed": committed}
@@ -73,13 +79,14 @@ def main(argv: list[str]) -> int:
     sub.add_parser("dir")
     s = sub.add_parser("save")
     s.add_argument("-m", "--message", required=True)
+    s.add_argument("--only", metavar="FOLDER")
     a = ap.parse_args(argv)
     d = data_dir()
     if a.cmd == "dir":
         print(d)
         return 0
     try:
-        print(json.dumps(save(d, a.message), ensure_ascii=False))
+        print(json.dumps(save(d, a.message, a.only), ensure_ascii=False))
     except RuntimeError as e:
         print(e, file=sys.stderr)
         return 1

@@ -1,6 +1,6 @@
 # social-post
 
-七个只能按名字调用的 skill（X 五个、Reddit 一个、YouTube 一个）加它们共用的脚本 `tools/`：给用户的 X、Reddit、YouTube 账号准备内容，记下发出的内容和数据。
+九个只能按名字调用的 skill（X 五个、Reddit 一个、YouTube 一个、小红书两个）加它们共用的脚本 `tools/`：给用户的 X、Reddit、YouTube、小红书账号准备内容，记下发出的内容和数据。
 
 ## 职责范围
 
@@ -14,7 +14,9 @@
   - `social-x-write`：把用户想说的写成帖子或 thread
   - `social-reddit`：Reddit 的帖子和回复，按版块规则对照，挑值得回复的帖子
   - `social-youtube`：YouTube 视频从选题做到能上传，自带录终端、念旁白、剪片、看片四个脚本
-  - `tools/`：几个 skill 共用的数据存取和近期工作素材；只服务一个平台的脚本放 `social-x/scripts/`、`social-youtube/scripts/`
+  - `social-xiaohongshu`：小红书的总台，建档、偏好、看各篇走到哪、发后记数据；小红书 skill 共用的规则和打分表在它的 `references/`
+  - `social-xiaohongshu-post`：一篇小红书图文从选题、文案、做图到能发布，自带出图、导入"照片"两个脚本。以后做视频另开一个 skill，不混进来
+  - `tools/`：几个 skill 共用的数据存取和近期工作素材；只服务一个平台的脚本放各自 skill 的 `scripts/`
 - 不负责：
   - 发帖、上传视频、回复、点赞、投票、私信：归用户
   - 亲身经历和数字：归用户，没有就问，不编
@@ -26,30 +28,34 @@
 
 ## 完成标准
 
-`python3 -m unittest discover -s tests` 全过才算完成。改了某个 skill 的文字（`SKILL.md`、`common.md`、`patterns.md`、`voices/`）时，另把它 `evals/scenarios.md` 里相关的场景改前改后各跑一遍，结果追加到该文件的"运行记录"；`social-youtube` 的场景在 `evals/evals.json`，用 `skill-eval` 或子 agent 跑。
+`python3 -m unittest discover -s tests` 全过才算完成。改了某个 skill 的文字（`SKILL.md`、`common.md`、`patterns.md`、`voices/`）时，另把它 `evals/scenarios.md` 里相关的场景改前改后各跑一遍，结果追加到该文件的"运行记录"；`social-youtube`、`social-xiaohongshu`、`social-xiaohongshu-post` 的场景在 `evals/evals.json`，用 `skill-eval` 或子 agent 跑。
 
 ## 硬约束
 
 - 仓库是公开的，个人数据一律不进仓库，按 XDG 分类存放：内容和记录在 data（`python3 tools/data.py dir`），偏好和设置在 config（`~/.config/social-post/`），能重新生成的在 cache（`~/.cache/social-post/`）。X 和 Reddit 的偏好写在各自账号的 `profile.md` 里，跟着 data 走（`tests/test_tools.py` 的 `Repo` 按文件名检查，写进别的文件里的查不出）。
 - 对外平台只读：skill 不发帖、点赞、投票、回复、私信，只用读取工具的读命令（`xread.py` 只拼读命令，有测试；skill 文字里的约束无检查）；`recent_work.py` 只跑只读的 `git`、`gh` 命令（无检查）。
 - `data.py save` 只在数据目录里 `init`、`add`、`commit`，不推送；`youtube/` 下的声音、录像、成片不提交（有测试）。不推送这条无检查（建议在 `tests/test_tools.py` 的 `Data` 用例里给数据仓库配一个 remote，断言 save 后 remote 没有新提交）。
+- `data.py save --only <平台>` 只提交那个平台的目录；不带 `--only` 提交全部，别的会话没写完的也会一起进去（有测试）。
+- 图里的拍摄位置去不掉就不导入"照片"；测试只对着假的"照片"程序跑，绝不碰用户的图库（有测试）。
 - 脚本只输出事实，能不能用、怎么写的判断写在 `SKILL.md`（无检查）。
 
 ## 先问人
 
-- 改 data、config 的布局或字段（目录结构、`posts.jsonl`、`voices.json`、`lines.json`）：用户已有的数据在 XDG 目录里，不会跟着改。
+- 改 data、config 的布局或字段（目录结构、`posts.jsonl`、`voices.json`、`lines.json`、`post.md`、`checks.md`）：用户已有的数据在 XDG 目录里，不会跟着改。
 
 ## 做什么读什么
 
 | 任务 | 读 |
 | --- | --- |
-| 改某个 skill 的行为 | 该 skill 的 `SKILL.md`、`evals/scenarios.md`（`social-youtube` 是 `evals/evals.json`） |
+| 改某个 skill 的行为 | 该 skill 的 `SKILL.md`、`evals/scenarios.md`（`social-youtube` 和小红书两个是 `evals/evals.json`） |
 | 改 X 五个 skill 都要守的规则 | `social-x/common.md`，改完五个 skill 的场景都受影响 |
+| 改小红书 skill 都要守的规则、存储和进度 | `social-xiaohongshu/references/common.md` |
+| 改小红书的打分 | `social-xiaohongshu/references/review.md` 和 `social-xiaohongshu-post/SKILL.md` 的"打分"节，改完跑 `evals.json` 的 P2：已知好坏的三版要分得开 |
 | 改 X 的写法套路或语气模板 | `social-x-write/patterns.md`、`social-x-write/voices/` |
-| 改脚本的参数、输出或退出码 | 脚本顶部的 docstring；调用方说明在 `social-x/common.md`、`social-reddit/SKILL.md` 的"数据"节、`social-youtube/references/making.md`；YouTube 的文件位置和格式在 `social-youtube/scripts/common.py` 开头 |
+| 改脚本的参数、输出或退出码 | 脚本顶部的 docstring；调用方说明在 `social-x/common.md`、`social-reddit/SKILL.md` 的"数据"节、`social-youtube/references/making.md`；`social-xiaohongshu-post/references/making.md`；YouTube 的文件位置和格式在 `social-youtube/scripts/common.py` 开头 |
 | 改 `say.py`、`watch.py` 的依赖 | 旁边的 `.lock`，改完跑 `uv lock --script <脚本>`，再真念一句：`torch` 换新版会念不出来 |
 
 ## 坑
 
 - 跑场景时测试者读到了 `scenarios.md` 里的预期：结果不算独立，只把 `SKILL.md` 给测试者，不给场景文件。
-- 移动 `tools/`、`social-x/` 或任何 skill 目录：各 `SKILL.md` 用 `$REPO`（skill 真实路径的上一级）找 `tools/` 和 `social-x/common.md`，层级一变就找不到。
+- 移动 `tools/`、`social-x/` 或任何 skill 目录：各 `SKILL.md` 用 `$REPO`（skill 真实路径的上一级）找 `tools/`、`social-x/common.md` 和 `social-xiaohongshu/references/`，层级一变就找不到。
