@@ -121,6 +121,7 @@ What you say, and what the skill does:
 | `/social-x` "posted" | Checks the live version, moves the draft into the posted log, keeping both the draft and the final text, then saves |
 | `/social-x` "Save this" (with a link, screenshot, text, or something you learned) | Keeps the original, checks its claims against first-hand sources, adds what holds up to your playbook, and tells you what it left out and why |
 | `/social-reddit` "Post my project to Reddit, goal: users" | Asks or recommends 2 to 3 subreddits with reasons, reads their rules and hot posts (or asks you to paste them), then gives 2 drafts with a rule-by-rule check |
+| `/social-reddit` "Save this" (with a link, screenshot, text, or something you learned) | Keeps the original, checks its claims, adds what holds up to your Reddit playbook, or to one subreddit's notes, and tells you what it left out and why |
 | `/social-youtube` | Starts a new video with 2 to 3 topics, each with a real picture already shot. Stops for you at the topic, the script and the film |
 | `/social-youtube` "continue" | Where each unfinished video stands and what is missing, read from its draft and files; then goes on with the latest one |
 | `/social-youtube` "Is this one any good?" (with a video file) | Whether a viewer would finish it and where they would leave, what is not believable, the 3 things to change first |
@@ -190,6 +191,8 @@ x/
 reddit/
   accounts/<account>/   # profile, ideas, drafts, posts
   subs/<subreddit>.md   # rules (with date and source), posting thresholds, title patterns from hot posts
+  playbook.md           # what works on Reddit, each with its evidence; used to write posts and to judge them
+  sources/<date-name>/  # what you gave it to learn from: the original, and what held up
 youtube/
   about.md  topics.md  posts.jsonl   # your experiences and opinions, topic ideas, published videos
   voices/                            # your reference recordings (stay out of git)
