@@ -133,7 +133,7 @@ class RecentWork(unittest.TestCase):
 class Repo(unittest.TestCase):
     PERSONAL = {"profile.md", "posts.jsonl", "drafts.md", "materials.md", "followers.jsonl", "ideas.md",
                 "preferences.md", "voices.json", "about.md", "topics.md", "script.zh.md", "lines.json", "ref.wav",
-                "post.md", "checks.md", "settings.md"}
+                "post.md", "checks.md", "settings.md", "playbook.md", "source.md"}
 
     def test_every_skill_is_manual_only_and_named_after_its_folder(self):
         skills = sorted(ROOT.glob("social-*/SKILL.md"))
@@ -157,7 +157,7 @@ class Repo(unittest.TestCase):
         files = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, check=True, capture_output=True, text=True).stdout
         self.assertEqual({Path(f).name for f in files.splitlines()} & self.PERSONAL, set())
         # Samples are named after the platform, like the standards in references/, so only their folder gives them away.
-        self.assertEqual([f for f in files.splitlines() if {"samples", "deputy"} & set(Path(f).parts[:-1]) and not f.startswith(".agents/")], [])
+        self.assertEqual([f for f in files.splitlines() if {"samples", "sources", "deputy"} & set(Path(f).parts[:-1]) and not f.startswith(".agents/")], [])
 
 
 class Data(unittest.TestCase):

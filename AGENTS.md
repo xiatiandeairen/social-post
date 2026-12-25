@@ -7,7 +7,7 @@
 准备能直接发出的文字、图和视频，并记下发出后的结果，归这里；任何会改动平台上内容的动作不归。
 
 - 负责：
-  - `social-x`：X 的总台，登记、看数据、建议用哪个；X 五个 skill 共用的规则 `common.md` 和脚本也在这里
+  - `social-x`：X 的总台，登记、看数据、建议用哪个，把用户给的素材收进经验手册；X 五个 skill 共用的规则 `common.md`、卡口 `references/review.md` 和脚本也在这里
   - `social-x-trend`：找热点，做出一条带视频或图的主帖
   - `social-x-reply`：找新帖写回复，处理评论
   - `social-x-promote`：推广用户的产品
@@ -29,7 +29,7 @@
 
 ## 完成标准
 
-`python3 -m unittest discover -s tests` 全过才算完成。改了某个 skill 的文字（`SKILL.md`、`common.md`、`patterns.md`、`voices/`）时，另把它 `evals/scenarios.md` 里相关的场景改前改后各跑一遍，结果追加到该文件的"运行记录"；`social-youtube`、`social-xiaohongshu`、`social-xiaohongshu-post`、`social-deputy` 的场景在 `evals/evals.json`，用 `skill-eval` 或子 agent 跑。
+`python3 -m unittest discover -s tests` 全过才算完成。改了某个 skill 的文字（`SKILL.md`、`common.md`、`references/`、`voices/`）时，另把它 `evals/scenarios.md` 里相关的场景改前改后各跑一遍，结果追加到该文件的"运行记录"；`social-youtube`、`social-xiaohongshu`、`social-xiaohongshu-post`、`social-deputy` 的场景在 `evals/evals.json`，用 `skill-eval` 或子 agent 跑。
 
 ## 硬约束
 
@@ -42,7 +42,7 @@
 
 ## 先问人
 
-- 改 data、config 的布局或字段（目录结构、`posts.jsonl`、`settings.md`、`voices.json`、`lines.json`、`post.md`、`checks.md`）：用户已有的数据在 XDG 目录里，不会跟着改。
+- 改 data、config 的布局或字段（目录结构、`posts.jsonl`、`settings.md`、`voices.json`、`lines.json`、`post.md`、`checks.md`、`x/playbook.md`、`source.md`）：用户已有的数据在 XDG 目录里，不会跟着改。
 
 ## 做什么读什么
 
@@ -53,7 +53,8 @@
 | 改小红书 skill 都要守的规则、存储和进度 | `social-xiaohongshu/references/common.md` |
 | 改小红书的打分 | `social-xiaohongshu/references/review.md` 和 `social-xiaohongshu-post/SKILL.md` 的"打分"节，改完跑 `evals.json` 的 P2：已知好坏的三版要分得开 |
 | 改 `social-deputy` 怎么评审、什么算好 | `social-deputy/references/`：`judge.md` 管怎么判，`xiaohongshu.md`、`x.md` 管平台标准。它不用小红书的打分表，那张只在单独用 `social-xiaohongshu-post` 时用。改完重新确认已知好坏分得开，再跑 `evals.json` 的 D2、D3 |
-| 改 X 的写法套路或语气模板 | `social-x-write/patterns.md`、`social-x-write/voices/` |
+| 改 X 的卡口：怎么审、怎样算过 | `social-x/references/review.md`，改完重新确认已知好坏分得开，再跑 `social-x-write` 的 W6、`social-x-reply` 的 R4 |
+| 改 X 的语气模板 | `social-x-write/voices/`。写法套路和经验在用户 data 的 `x/playbook.md`，不在仓库里；怎么收在 `social-x/SKILL.md` |
 | 改脚本的参数、输出或退出码 | 脚本顶部的 docstring；调用方说明在 `social-x/common.md`、`social-reddit/SKILL.md` 的"数据"节、`social-youtube/references/making.md`；`social-xiaohongshu-post/references/making.md`；YouTube 的文件位置和格式在 `social-youtube/scripts/common.py` 开头 |
 | 改 `say.py`、`watch.py` 的依赖 | 旁边的 `.lock`，改完跑 `uv lock --script <脚本>`，再真念一句：`torch` 换新版会念不出来 |
 

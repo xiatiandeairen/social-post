@@ -119,7 +119,7 @@ What you say, and what the skill does:
 | `/social-x-write` "Write about how I ..." | 2 drafts with different angles; asks before using anything from a private source |
 | `/social-x-reply` "Here's a comment on my post: ..." | Reads the original post for context and writes the reply in your voice; for trolling or ads, tells you its judgment and lets you decide |
 | `/social-x` "posted" | Checks the live version, moves the draft into the posted log, keeping both the draft and the final text, then saves |
-| `/social-x-write` "Save this post" (with a screenshot or text) | Adds the original text to your reference materials |
+| `/social-x` "Save this" (with a link, screenshot, text, or something you learned) | Keeps the original, checks its claims against first-hand sources, adds what holds up to your playbook, and tells you what it left out and why |
 | `/social-reddit` "Post my project to Reddit, goal: users" | Asks or recommends 2 to 3 subreddits with reasons, reads their rules and hot posts (or asks you to paste them), then gives 2 drafts with a rule-by-rule check |
 | `/social-youtube` | Starts a new video with 2 to 3 topics, each with a real picture already shot. Stops for you at the topic, the script and the film |
 | `/social-youtube` "continue" | Where each unfinished video stands and what is missing, read from its draft and files; then goes on with the latest one |
@@ -183,7 +183,9 @@ x/
     followers.jsonl # follower count, one line per day
   trend/<date-name>/    # script, source and result of each video or image (results stay out of git)
   promote/<product>.md  # positioning, limits, angles already used
-  write/materials.md    # posts you saved as references, original text only
+  write/<date-name>/    # material, source and result of each post you wrote
+  playbook.md           # what works on X, each with its evidence; used to write posts and to judge them
+  sources/<date-name>/  # one thing you saved: the original pictures and text, and what checking it found
 reddit/
   accounts/<account>/   # profile, ideas, drafts, posts
   subs/<subreddit>.md   # rules (with date and source), posting thresholds, title patterns from hot posts
