@@ -124,6 +124,7 @@ What you say, and what the skill does:
 | `/social-reddit` "Save this" (with a link, screenshot, text, or something you learned) | Keeps the original, checks its claims, adds what holds up to your Reddit playbook, or to one subreddit's notes, and tells you what it left out and why |
 | `/social-youtube` | Starts a new video with 2 to 3 topics, each with a real picture already shot. Stops for you at the topic, the script and the film |
 | `/social-youtube` "continue" | Where each unfinished video stands and what is missing, read from its draft and files; then goes on with the latest one |
+| `/social-youtube` "Save this" (with a link, screenshot, text, something you learned, or a published video's numbers) | Keeps the original, checks its claims, adds what holds up to your YouTube playbook, and tells you what it left out and why |
 | `/social-youtube` "Is this one any good?" (with a video file) | Whether a viewer would finish it and where they would leave, what is not believable, the 3 things to change first |
 | `/social-xiaohongshu` (nothing else) | Where each unfinished post stands and which ones wait for you; asks a few questions to set up on first use |
 | `/social-xiaohongshu` "Make a post about ..." | Pick 1 of 3 topics, then 1 of 3 texts; it makes the pictures, shows you the whole post, and gives the steps to publish it |
@@ -195,6 +196,8 @@ reddit/
   sources/<date-name>/  # what you gave it to learn from: the original, and what held up
 youtube/
   about.md  topics.md  posts.jsonl   # your experiences and opinions, topic ideas, published videos
+  playbook.md                        # what works on YouTube, each with its evidence; used to write scripts and to judge them
+  sources/<date-name>/               # what you gave it to learn from: the original, and what held up
   voices/                            # your reference recordings (stay out of git)
   <number-name>/                     # one video: draft, lines, terminal takes, pictures, review, film (sound and film stay out of git)
 xiaohongshu/
