@@ -22,7 +22,9 @@ data 是 `python3 $REPO/tools/data.py dir` 下的 `xiaohongshu/`；config 是 `$
 | data | 同目录 `images/`、`source/` | 成品图、改图时要用的源文件 |
 | data | `posts.jsonl` | 已发的，每篇一行 |
 | data | `ideas.md` | 等他选的 3 个候选题，全文；没选的题和原因；用户说过的真事，带日期，说过一次就不再问。选中了才建那一篇的文件夹 |
-| data | `checks.md` | 做每一篇都要过的检查项，附来自哪篇、哪句原话 |
+| data | `checks.md` | 做每一篇都要过的检查项，附来自哪篇、哪句原话。只放他打回过的 |
+| data | `playbook.md` | 经验手册：小红书上怎么做有效，每条带依据。写之前读和这一步有关的节，打分时拿来判稿；还没有就跳过 |
+| data | `sources/<日期-名字>/` | 他给的素材：原图、原文，和写明出处、核实结果的 `source.md`；怎么收见总台的「收素材」 |
 
 `post.md` 让没看过对话的 agent 能接着做，所以用户说的话和选中的东西当场写进去：
 

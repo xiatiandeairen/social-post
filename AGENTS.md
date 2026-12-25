@@ -14,7 +14,7 @@
   - `social-x-write`：把用户想说的写成帖子或 thread
   - `social-reddit`：Reddit 的帖子和回复，按版块规则对照，挑值得回复的帖子
   - `social-youtube`：YouTube 视频从选题做到能上传，自带录终端、念旁白、剪片、看片四个脚本
-  - `social-xiaohongshu`：小红书的总台，建档、偏好、看各篇走到哪、发后记数据；小红书 skill 共用的规则和打分表在它的 `references/`
+  - `social-xiaohongshu`：小红书的总台，建档、偏好、看各篇走到哪、发后记数据，把用户给的素材收进经验手册；小红书 skill 共用的规则和打分表在它的 `references/`
   - `social-xiaohongshu-post`：一篇小红书图文从选题、文案、做图到能发布，自带出图、导入"照片"两个脚本。以后做视频另开一个 skill，不混进来
   - `social-deputy`：方向定好之后，把一篇小红书或 X 做到能发布：立委托书、派读者和主编评审、代用户在中间拍板；怎么做内容照各平台 skill，它只管把关
   - `tools/`：几个 skill 共用的数据存取和近期工作素材；只服务一个平台的脚本放各自 skill 的 `scripts/`
@@ -42,7 +42,7 @@
 
 ## 先问人
 
-- 改 data、config 的布局或字段（目录结构、`posts.jsonl`、`settings.md`、`voices.json`、`lines.json`、`post.md`、`checks.md`、`x/playbook.md`、`source.md`）：用户已有的数据在 XDG 目录里，不会跟着改。
+- 改 data、config 的布局或字段（目录结构、`posts.jsonl`、`settings.md`、`voices.json`、`lines.json`、`post.md`、`checks.md`、`x/playbook.md`、`xiaohongshu/playbook.md`、`source.md`）：用户已有的数据在 XDG 目录里，不会跟着改。
 
 ## 做什么读什么
 
@@ -52,6 +52,7 @@
 | 改 X 五个 skill 都要守的规则 | `social-x/common.md`，改完五个 skill 的场景都受影响 |
 | 改小红书 skill 都要守的规则、存储和进度 | `social-xiaohongshu/references/common.md` |
 | 改小红书的打分 | `social-xiaohongshu/references/review.md` 和 `social-xiaohongshu-post/SKILL.md` 的"打分"节，改完跑 `evals.json` 的 P2：已知好坏的三版要分得开 |
+| 改小红书怎么收素材 | `social-xiaohongshu/SKILL.md` 的「收素材」。经验在用户 data 的 `xiaohongshu/playbook.md`，不在仓库里；各平台的收录规则各写各的，不共用 |
 | 改 `social-deputy` 怎么评审、什么算好 | `social-deputy/references/`：`judge.md` 管怎么判，`xiaohongshu.md`、`x.md` 管平台标准。它不用小红书的打分表，那张只在单独用 `social-xiaohongshu-post` 时用。改完重新确认已知好坏分得开，再跑 `evals.json` 的 D2、D3 |
 | 改 X 的卡口：怎么审、怎样算过 | `social-x/references/review.md`，改完重新确认已知好坏分得开，再跑 `social-x-write` 的 W6、`social-x-reply` 的 R4 |
 | 改 X 的语气模板 | `social-x-write/voices/`。写法套路和经验在用户 data 的 `x/playbook.md`，不在仓库里；怎么收在 `social-x/SKILL.md` |

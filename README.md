@@ -126,6 +126,7 @@ What you say, and what the skill does:
 | `/social-youtube` "Is this one any good?" (with a video file) | Whether a viewer would finish it and where they would leave, what is not believable, the 3 things to change first |
 | `/social-xiaohongshu` (nothing else) | Where each unfinished post stands and which ones wait for you; asks a few questions to set up on first use |
 | `/social-xiaohongshu` "Make a post about ..." | Pick 1 of 3 topics, then 1 of 3 texts; it makes the pictures, shows you the whole post, and gives the steps to publish it |
+| `/social-xiaohongshu` "Save this" (with a link, screenshot, text, or something you learned) | Keeps the original, checks its claims, adds what holds up to your Xiaohongshu playbook, and tells you what it left out and why |
 | `/social-xiaohongshu` (with a screenshot of the stats) | Logs the numbers, says what worked and what did not, and the one thing to change next time |
 | `/social-deputy` "Make an X post about ..., for ..." | A brief to approve: platform, reader, the one thing to say, what the reader should do, what may be used. Then the finished post, with its strongest and weakest point and the choice you are most likely to disagree with |
 | `/social-deputy` "continue" | One line for each unfinished piece: where it stands and whether it waits for you; then goes on with the latest one |
@@ -195,6 +196,8 @@ youtube/
   <number-name>/                     # one video: draft, lines, terminal takes, pictures, review, film (sound and film stay out of git)
 xiaohongshu/
   ideas.md  checks.md  posts.jsonl   # topic ideas and your true stories, what you sent back before, published posts and numbers
+  playbook.md                        # what works on Xiaohongshu, each with its evidence; used to write posts and to judge them
+  sources/<date-name>/               # what you gave it to learn from: the original, and what held up
   posts/<date-name>/                 # one post: topic, text and scores, the web page in source/, the pictures in images/
 deputy/
   <date-name>.md                     # one piece: the brief you approved, what the readers and editors said, what was decided for you
