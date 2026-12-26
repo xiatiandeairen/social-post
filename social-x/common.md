@@ -13,7 +13,7 @@
 
 三个位置，都只读写其中的 `x/`，没有的目录和文件用到时直接建：
 
-- data：`python3 $REPO/tools/data.py dir` 的输出，放内容和记录。写过之后跑 `python3 $REPO/tools/data.py save --only x -m "<英文 chore 提交信息，写清记了什么>"`，它只在本地提交 `x/`，不带上别的平台没写完的。
+- data：`python3 $REPO/tools/data.py dir` 的输出，放内容和记录。写过之后跑 `python3 $REPO/tools/data.py save --only x -m "<英文 chore 提交信息，写清记了什么>"`；输出里有 `bad` 的，是读不出的记录，当场改好再存。`posted_at` 带时区；只知道哪天的只写日期，不补一个时间。
 - config：`${XDG_CONFIG_HOME:-~/.config}/social-post/`，放设置，不进 git，改完不用 save。没有历史可找回，所以改一项时旧值和当时的依据留在同一行。
 - cache：`${XDG_CACHE_HOME:-~/.cache}/social-post/`，放能重新生成的，随时可能被清掉。
 
@@ -38,10 +38,10 @@
 
 ## 读 X
 
-用户打了命令就可以直接读，不用再问。走用户账号的读取越少越好，能不登录就不登录：
+用户打了命令就可以直接读，不用再问。走用户账号的读取越少越好，能不登录就不登录。`xread.py` 先看 `--help`，参数和输出以它为准：
 
-- `python3 $X/scripts/xread.py hot --list <编号>`：一次读完名单里所有人的新帖，按增速排。List 会带出名单外的人（被转发、被回复的），`-n` 默认 60 条，看 48 小时要用 200。没有 List 编号时用 `--users a,b,c`，每人算一次读取，不超过 10 个。加 `--feed` 会多读推荐时间线。
-- `python3 $X/scripts/xread.py post <链接或编号>... --replies 20`：单条帖子的浏览、作者粉丝数和已有回复，不登录、不占用户账号，只把帖子编号发给第三方 `api.fxtwitter.com`。读单条都用它；它失败时才用 `twitter tweet <链接> --json`，再不行请用户贴。
+- `python3 $X/scripts/xread.py hot --list <编号>`：一次读完名单里所有人的新帖。List 会带出名单外的人（被转发、被回复的）；看 48 小时用 `-n 200`。没有 List 编号时用 `--users`，不超过 10 个人。
+- `python3 $X/scripts/xread.py post <链接或编号>... --replies 20`：读单条都用它，不占用户账号；它失败时才用 `twitter tweet <链接> --json`，再不行请用户贴。
 - `twitter user-posts <号> -n 20 --json`：某个号自己的主帖，不含他回复别人的。
 - `twitter search` 目前返回 404，不能按关键词搜。
 - 没读到不等于没有：`failed` 里有的，`read` 里条数远少于请求数的，几个账号返回一样内容的，显示有回复却一条都没返回的，都按没读到处理：换备用读法，还不行就告诉用户，请他打开看。被限流时停下来说明，不重试。
@@ -58,6 +58,18 @@
 - 分清是谁的：agent 想的观点、玩笑里的数字，交付时标明，用户不认同就不发。
 
 写之前读 `x/playbook.md` 里和这次有关的节；评审会拿它判稿。手册和 skill 冲突时以 skill 为准，并告诉用户。没有手册就跳过。
+
+## 进度
+
+`social-x-trend`、`social-x-promote`、`social-x-write` 写主帖或 thread 时用；阶段各写在自己的 skill 里。只给方向、只处理一条回复的不用。
+
+开工第一条消息列出要走的阶段；每换一个阶段发一行，加一句正在做什么、要不要用户做事：
+
+    模型又涨价：✓ 热点 ✓ 剧本 ✓ 审稿（打回 1 次）▸ 做片 · 审片 · 交付
+    正在做第 2 个镜头，不用你
+
+- 跳过的从这一行拿掉，另起一行写原因；停下等用户的，在那个阶段标 `⏸ 等你：<要答什么>`。
+- 交付时先对一遍阶段：没下落的补上，再用一行列出做了的和跳过的，跳过的带原因。
 
 ## 交付
 

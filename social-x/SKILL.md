@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # social-x · 总台
 
-管记录、判断和经验手册，不写内容。先读同目录的 [common.md](common.md)（对本 skill 的安装路径跑 `realpath` 找到真实目录）。
+管记录、判断和经验手册，不写内容。先读同目录的 [common.md](common.md)（对本 skill 的安装路径跑 `realpath` 找到真实目录）；写出来的稿子怎么审、怎样算过在 [references/review.md](references/review.md)。
 
 用户要写内容时，指给他对应的命令；他已经把要求说清楚了，就直接读 `$REPO/<那个 skill>/SKILL.md` 照做，不让他重打一遍。
 
@@ -29,7 +29,7 @@ disable-model-invocation: true
 
 用户读完知道哪类该多做、哪类该停，以及现在的数据够不够下结论。
 
-- 用 `xread.py post` 一次读完所有到点的帖子，写回对应的行：满 24 小时写 `metrics_24h`，满 72 小时写 `metrics_72h` 和一行 `review`（为什么好或差）。错过时间点的，按实际读到的时刻写进 `review`，不冒充 24 或 72 小时的数据。
+- 哪几条到点了，用 `python3 $REPO/tools/data.py due --only x` 查（`review` 里写着满 72 小时以后读数的，不用再读；只写着更早读数或别的备注的，照样要补）；用 `xread.py post` 一次读完，写回对应的行：满 24 小时写 `metrics_24h`，满 72 小时写 `metrics_72h` 和一行 `review`（为什么好或差）。错过时间点的，按实际读到的时刻写进 `review`，不冒充 24 或 72 小时的数据。
 - 粉丝数每天在 followers.jsonl 记一行，读自己任意一条帖子就有。一天发好几条，分不清粉丝是谁带来的，只用来看每周趋势。
 - 比哪类有效：先把主帖和回复分开，主帖按 `type` 比，回复只和回复比，两边的浏览来源不同，不能混。自己帖子下补出处、补链接的不算。每类不到 5 条时只报数字，不下结论（5 是假设）。
 - 没到点的帖子也可以一起读来报现状，标明发了多久，不写回记录。旧记录里的 `goal` 不用管。
