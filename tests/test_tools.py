@@ -37,6 +37,11 @@ class XLen(unittest.TestCase):
         self.assertEqual(xlen.weighted_len("中文"), 4)
         self.assertEqual(xlen.weighted_len("看 https://example.com/very/long/path"), 2 + 1 + 23)
 
+    def test_help_is_not_taken_for_a_file(self):
+        r = subprocess.run([sys.executable, ROOT / "social-x/scripts/xlen.py", "--help"], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        self.assertIn("a link counts 23", r.stdout)
+
 
 NOW = datetime.datetime(2026, 1, 2, 12, 0, tzinfo=datetime.timezone.utc)
 
@@ -182,6 +187,59 @@ class Data(unittest.TestCase):
         self.assertEqual(data.save(self.d, "chore: log post"), {"data": str(self.d), "committed": True})
         self.assertEqual(data.git(self.d, "log", "--format=%s").stdout.strip(), "chore: log post")
         self.assertEqual(data.save(self.d, "chore: noop"), {"data": str(self.d), "committed": False})
+
+    def rows(self, folder, *rows):
+        (self.d / folder).mkdir(parents=True, exist_ok=True)
+        (self.d / folder / "posts.jsonl").write_text("".join((r if isinstance(r, str) else json.dumps(r)) + "\n" for r in rows))
+
+    def test_due_lists_posts_past_a_mark_without_its_numbers(self):
+        def at(hours, **more):
+            return {"url": f"u{hours}", "posted_at": (NOW - datetime.timedelta(hours=hours)).isoformat()} | more
+        self.rows("x/accounts/me", at(23), at(24), at(30, metrics_24h={"views": 1}), at(71), at(72, metrics_24h={"views": 1}),
+                  at(90, metrics_72h={"views": 1}, review="ok"), at(91, metrics_72h={"views": 1}), at(400, review="read at 31 h"))
+        got = data.records(self.d, NOW)
+        self.assertEqual([(r["post"], r["line"], r["missing"], r["review"]) for r in got["due"]],
+                         [("u400", 8, "metrics_72h", "read at 31 h"), ("u91", 7, "review", None), ("u72", 5, "metrics_72h", None),
+                          ("u71", 4, "metrics_24h", None), ("u24", 2, "metrics_24h", None)])
+        self.assertEqual(got["bad"], [])
+
+    def test_due_with_only_the_day_never_calls_a_post_due_early(self):
+        day = datetime.datetime(2026, 1, 1).astimezone()
+        self.rows("reddit/accounts/me", {"text": "hi", "posted_at": "2026-01-01"})
+        for hours, n in ((47, 0), (48, 1)):
+            self.assertEqual(len(data.records(self.d, day + datetime.timedelta(hours=hours))["due"]), n, hours)
+
+    def test_unreadable_records_are_named_and_the_rest_still_read(self):
+        self.rows("xiaohongshu", "{broken", "[]", {"dir": "a"}, {"dir": "b", "posted_at": "yesterday"}, {"dir": "c", "posted_at": "2025-12-01T10:00:00"},
+                  "", {"dir": "d", "posted_at": "2025-12-01T10:00:00Z"})
+        self.rows("youtube", {"date": "2025-12-01", "title": "t"}, "{broken")
+        got = data.records(self.d, NOW)
+        self.assertEqual([(r["file"], r["line"]) for r in got["bad"]], [*(("xiaohongshu/posts.jsonl", n) for n in range(1, 6)), ("youtube/posts.jsonl", 2)])
+        self.assertEqual([r["post"] for r in got["due"]], ["d"])
+        self.assertEqual(data.records(self.d, NOW, "youtube")["bad"], [{"file": "youtube/posts.jsonl", "line": 2, "why": got["bad"][-1]["why"]}])
+
+    def test_odd_but_real_text_and_times_break_nothing(self):
+        self.rows("x/accounts/me", json.dumps({"url": "a", "text": "one\u2028two\u0085", "posted_at": "2025-12-01T10:00:00Z"}, ensure_ascii=False),
+                  {"url": "b", "posted_at": "9999-12-31"}, {"url": "c", "posted_at": "2027-01-01T00:00:00Z"})
+        with (self.d / "x/accounts/me/posts.jsonl").open("ab") as f:
+            f.write(b'{"text": "\xff"}\n')
+        self.rows("x/trend/a", "not a record")
+        got = data.records(self.d, NOW)
+        self.assertEqual(([r["post"] for r in got["due"]], [r["line"] for r in got["bad"]]), (["a"], [2, 3, 4]))
+
+    def test_due_takes_only_a_folder_name(self):
+        self.rows("x/accounts/me", "{broken")
+        for wrong in ("..", "X", "x/accounts", ""):
+            r = subprocess.run([sys.executable, ROOT / "tools/data.py", "due", "--only", wrong], capture_output=True, text=True,
+                               env={**os.environ, "SOCIAL_POST_DATA": str(self.d)})
+            self.assertEqual((r.returncode, r.stdout), (1, ""), wrong)
+
+    def test_save_names_unreadable_records_and_saves_them_anyway(self):
+        self.rows("x/accounts/me", "{broken")
+        r = subprocess.run([sys.executable, ROOT / "tools/data.py", "save", "--only", "x", "-m", "chore: x"], capture_output=True, text=True,
+                           env={**os.environ, "SOCIAL_POST_DATA": str(self.d)})
+        out = json.loads(r.stdout)
+        self.assertEqual((r.returncode, out["committed"], out["bad"][0]["line"]), (0, True, 1))
 
     def test_failed_commit_raises(self):
         (self.d / "x").mkdir(parents=True)

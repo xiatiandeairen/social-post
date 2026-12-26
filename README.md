@@ -141,6 +141,7 @@ The skills call these; you can run them too. They report facts and leave the dec
 ```bash
 python3 tools/data.py dir                         # print the data directory
 python3 tools/data.py save -m "chore: log v2"     # commit changes in it to its local git repo; --only x commits one folder
+python3 tools/data.py due                         # published posts whose numbers are still missing, and records that cannot be read
 python3 tools/recent_work.py local --root DIR     # recent commits and tags of git repos under DIR, with visibility and pushed
 python3 tools/recent_work.py remote               # recent commits and releases of your GitHub repos
 python3 social-x/scripts/xlen.py FILE             # count a post the way X does
@@ -165,9 +166,9 @@ Exit codes:
 
 | Script | Code | Meaning |
 | --- | --- | --- |
-| `data.py` | 0 / 1 | Done / the changes are not saved (error printed) |
+| `data.py` | 0 / 1 | Done, also when something is due or unreadable / the changes are not saved, or `due` got a folder that is not there (error printed) |
 | `recent_work.py` | 0 / 2 | Done / wrong usage, or `gh` not available in `remote` mode |
-| `xlen.py` | 0 | Always (it only counts) |
+| `xlen.py` | 0 / 1 / 2 | Counted, whatever the length / a file could not be read / wrong usage |
 | `xread.py` | 0 / 1 / 2 | At least one source was read (`read` counts each source, `failed` lists the rest) / none was / wrong usage |
 | `record.py`, `say.py`, `cut.py`, `watch.py` | 0 / 1 / 2 | Done / not done, and the earlier file stays / wrong usage |
 | `shoot`, `to-photos` | 0 / 1 | Done / not done, with the reason on stderr |

@@ -141,6 +141,7 @@ skill 会调用它们，你也可以自己跑。脚本只给事实，判断交�
 ```bash
 python3 tools/data.py dir                         # 输出数据目录
 python3 tools/data.py save -m "chore: log v2"     # 把数据目录的改动提交进它的本地 git 仓库；--only x 只提交一个文件夹
+python3 tools/data.py due                         # 列出还没补数据的已发内容，和读不出的记录
 python3 tools/recent_work.py local --root DIR     # DIR 下各 git 仓库最近的提交和 tag，带是否公开、是否已推送
 python3 tools/recent_work.py remote               # 你在 GitHub 上各仓库最近的提交和发版
 python3 social-x/scripts/xlen.py FILE             # 按 X 的规则算字数
@@ -165,9 +166,9 @@ $ printf 'Six agents on one Mac, and I spend more time stopping them from fighti
 
 | 脚本 | 退出码 | 含义 |
 | --- | --- | --- |
-| `data.py` | 0 / 1 | 完成 / 改动没存进去（会打印错误） |
+| `data.py` | 0 / 1 | 完成，有要补的或读不出的也算 / 改动没存进去，或 `due` 给的文件夹不存在（会打印错误） |
 | `recent_work.py` | 0 / 2 | 完成 / 用法错误，或 `remote` 模式下 `gh` 不可用 |
-| `xlen.py` | 0 | 总是 0（只算字数） |
+| `xlen.py` | 0 / 1 / 2 | 算完了，超没超都算 / 文件读不了 / 用法错误 |
 | `xread.py` | 0 / 1 / 2 | 至少读到一个来源（没读到的列在 `failed`，各来源条数在 `read`）/ 一个都没读到 / 用法错误 |
 | `record.py`、`say.py`、`cut.py`、`watch.py` | 0 / 1 / 2 | 完成 / 没做成，之前的文件还在 / 用法错误 |
 | `shoot`、`to-photos` | 0 / 1 | 完成 / 没做成，原因在 stderr |

@@ -4,8 +4,9 @@
   xlen.py FILE...      one post per file
   xlen.py < post.txt   one post from stdin
 Prints "<count>/280 <file>" per post; over 280 means it must be cut or split into a thread.
-Exit codes: 0 always (counting only).
+Exit codes: 0 counted, whatever the length; 1 a file could not be read, 2 wrong arguments.
 """
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -27,9 +28,12 @@ def weighted_len(text: str) -> int:
 
 
 def main(argv: list[str]) -> int:
-    if not argv:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("files", nargs="*", metavar="FILE")
+    files = ap.parse_args(argv).files
+    if not files:
         print(f"{weighted_len(sys.stdin.read())}/{LIMIT} -")
-    for f in argv:
+    for f in files:
         print(f"{weighted_len(Path(f).read_text())}/{LIMIT} {f}")
     return 0
 
